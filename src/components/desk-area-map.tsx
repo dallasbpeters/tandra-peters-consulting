@@ -473,6 +473,9 @@ export const DeskAreaMap = ({
 
   useEffect(() => {
     zoneModeRef.current = zoneMode;
+    // Toggle the modifier with classList so React never rewrites the
+    // container's className (which would drop Mapbox's own classes).
+    containerRef.current?.classList.toggle("desk-area-map--zoning", zoneMode);
     const map = mapRef.current;
     if (map) {
       map.getCanvas().style.cursor = zoneMode ? "crosshair" : "";
@@ -734,12 +737,10 @@ export const DeskAreaMap = ({
     );
   }
 
-  return (
-    <div
-      className={
-        zoneMode ? "desk-area-map desk-area-map--zoning" : "desk-area-map"
-      }
-      ref={containerRef}
-    />
-  );
+  // The className MUST stay constant. Mapbox adds its own classes to this
+  // container (`mapboxgl-map` gives it `position: relative`). If React ever
+  // re-renders a different className, it overwrites those classes, the
+  // absolutely positioned canvas escapes the container, and the map "jumps"
+  // off-screen. The zoning modifier is toggled imperatively in an effect.
+  return <div className="desk-area-map" ref={containerRef} />;
 };

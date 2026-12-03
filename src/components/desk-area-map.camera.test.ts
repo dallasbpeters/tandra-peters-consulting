@@ -53,6 +53,13 @@ describe("desk area map camera invariant", () => {
     expect(/\.resize\s*\(/.test(MAP_SOURCE)).toBeTruthy();
   });
 
+  it("never renders a dynamic className on the Mapbox container", () => {
+    // Mapbox adds `mapboxgl-map` (position: relative) to the container. A
+    // className that changes with state (e.g. a zone-mode modifier) makes React
+    // overwrite it, so the canvas escapes the box and the map "jumps".
+    expect(/className=\{/.test(MAP_SOURCE)).toBeFalsy();
+  });
+
   it("disables doubleClickZoom and never re-enables it", () => {
     // Finishing a drawn polygon is a DOUBLE-CLICK. If doubleClickZoom is ever
     // enabled, that completing double-click zooms/recenters the camera ("jumps
