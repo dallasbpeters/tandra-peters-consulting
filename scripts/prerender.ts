@@ -37,15 +37,17 @@ const repoRoot = path.dirname(import.meta.dirname);
 const distDir = path.join(repoRoot, "dist");
 
 // Module-level regex constants (avoids re-compilation on every call).
+// Tags in index.html are wrapped across several lines by the formatter, so
+// each pattern allows whitespace (including newlines) after `<meta` / `<link`.
 const RE_WHITESPACE = /\s+/g;
 const RE_TITLE_TAG = /<title>[\s\S]*?<\/title>/;
-const RE_META_DESCRIPTION = /<meta name="description"[\s\S]*?\/>/;
-const RE_LINK_CANONICAL = /<link rel="canonical"[^>]*\/>/;
-const RE_OG_TITLE = /<meta property="og:title"[^>]*\/>/;
-const RE_OG_DESCRIPTION = /<meta property="og:description"[\s\S]*?\/>/;
-const RE_OG_URL = /<meta property="og:url"[^>]*\/>/;
-const RE_TWITTER_TITLE = /<meta name="twitter:title"[^>]*\/>/;
-const RE_TWITTER_DESCRIPTION = /<meta name="twitter:description"[\s\S]*?\/>/;
+const RE_META_DESCRIPTION = /<meta\s+name="description"[\s\S]*?\/>/;
+const RE_LINK_CANONICAL = /<link\s+rel="canonical"[\s\S]*?\/>/;
+const RE_OG_TITLE = /<meta\s+property="og:title"[\s\S]*?\/>/;
+const RE_OG_DESCRIPTION = /<meta\s+property="og:description"[\s\S]*?\/>/;
+const RE_OG_URL = /<meta\s+property="og:url"[\s\S]*?\/>/;
+const RE_TWITTER_TITLE = /<meta\s+name="twitter:title"[\s\S]*?\/>/;
+const RE_TWITTER_DESCRIPTION = /<meta\s+name="twitter:description"[\s\S]*?\/>/;
 const RE_DIV_ROOT = /<div id="root"><\/div>/;
 const RE_LEADING_SLASH = /^\//;
 
