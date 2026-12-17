@@ -1,9 +1,10 @@
 import { createClient } from "@sanity/client";
 
+import { normalizeOrigin } from "./businessInfo.js";
+
 const SANITY_PROJECT_ID = "7irm699i";
 const SANITY_DATASET = "production";
 const SANITY_API_VERSION = "2026-05-29";
-const DEFAULT_SITE_URL = "https://www.tandra.me";
 
 const SITEMAP_POSTS_QUERY = `*[_type == "post" && defined(slug.current)]{
   "slug": slug.current,
@@ -16,11 +17,6 @@ interface SitemapPost {
   publishedAt?: string | null;
   slug?: string | null;
 }
-
-const TRAILING_SLASH_RE = /\/$/;
-
-const normalizeOrigin = (value?: string): string =>
-  (value?.trim() || DEFAULT_SITE_URL).replace(TRAILING_SLASH_RE, "");
 
 const toIsoDate = (value?: string | null): string | null => {
   if (!value) {

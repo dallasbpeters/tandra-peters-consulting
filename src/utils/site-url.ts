@@ -1,4 +1,6 @@
 const TRAILING_SLASH_RE = /\/$/;
+const LOCAL_ORIGIN_RE =
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu;
 
 /** Canonical site origin for JSON-LD, canonical URLs, and OG tags. */
 export const resolveSiteOrigin = (): string => {
@@ -6,7 +8,8 @@ export const resolveSiteOrigin = (): string => {
     TRAILING_SLASH_RE,
     ""
   );
-  if (fromEnv) {
+  // A localhost value baked into a production build must not become the origin.
+  if (fromEnv && (import.meta.env.DEV || !LOCAL_ORIGIN_RE.test(fromEnv))) {
     return fromEnv;
   }
   if (typeof window !== "undefined" && window.location?.origin) {

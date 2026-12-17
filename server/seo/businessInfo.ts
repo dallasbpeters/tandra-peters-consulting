@@ -10,9 +10,18 @@
 export const DEFAULT_SITE_URL = "https://www.tandra.me";
 
 const TRAILING_SLASH_RE = /\/$/;
+const LOCAL_ORIGIN_RE =
+  /^https?:\/\/(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?(?:\/|$)/iu;
 
-export const normalizeOrigin = (value?: string): string =>
-  (value?.trim() || DEFAULT_SITE_URL).replace(TRAILING_SLASH_RE, "");
+/** True for a localhost origin, which must never reach canonical URLs or the sitemap. */
+export const isLocalOrigin = (value?: string): boolean =>
+  LOCAL_ORIGIN_RE.test(value?.trim() ?? "");
+
+export const normalizeOrigin = (value?: string): string => {
+  const trimmed = value?.trim() ?? "";
+  const usable = trimmed && !isLocalOrigin(trimmed) ? trimmed : DEFAULT_SITE_URL;
+  return usable.replace(TRAILING_SLASH_RE, "");
+};
 
 export const BUSINESS = {
   city: "Austin",
