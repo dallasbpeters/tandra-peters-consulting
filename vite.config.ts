@@ -209,7 +209,8 @@ export default defineConfig(({ mode }) => {
       hmr: process.env.DISABLE_HMR !== "true",
       watch: {
         // Sanity Studio runs its own Vite on :3333 — don't cross-trigger site reloads/HMR.
-        ignored: ["**/studio-tandra-peters/**"],
+        // .rm-vault holds agent session logs that change on every step.
+        ignored: ["**/studio-tandra-peters/**", "**/.rm-vault/**"],
       },
       ...(Object.keys(devProxy).length > 0 ? { proxy: devProxy } : {}),
     },

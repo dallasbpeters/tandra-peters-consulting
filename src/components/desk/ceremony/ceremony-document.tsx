@@ -1,14 +1,55 @@
 import type { Ceremony, CeremonySection } from "../../../lib/ceremony";
 import {
   coupleNames,
-  fillPlaceholders,
   formatCeremonyDate,
   formatMinutes,
+  splitPlaceholders,
   startOffsets,
   totalMinutes,
 } from "../../../lib/ceremony";
 
-const Paragraphs = ({ text }: { text: string }) => {
+/**
+ * Text with {{placeholders}} swapped for ceremony details. Filled values and
+ * blank details get a span so the on-screen preview can mark them; a blank
+ * detail prints as its name in brackets, such as [Partner one].
+ */
+const Filled = ({ ceremony, text }: { ceremony: Ceremony; text: string }) => (
+  <>
+    {splitPlaceholders(text, ceremony).map((part, index) => {
+      const key = `${index}-${part.raw}`;
+      if (part.status === "filled") {
+        return (
+          <span className="ceremony-doc__var" key={key}>
+            {part.value}
+          </span>
+        );
+      }
+      if (part.status === "missing") {
+        return (
+          <span className="ceremony-doc__var is-missing" key={key}>
+            [{part.label}]
+          </span>
+        );
+      }
+      if (part.status === "unknown") {
+        return (
+          <span className="ceremony-doc__var is-unknown" key={key}>
+            {part.raw}
+          </span>
+        );
+      }
+      return part.raw;
+    })}
+  </>
+);
+
+const Paragraphs = ({
+  ceremony,
+  text,
+}: {
+  ceremony: Ceremony;
+  text: string;
+}) => {
   const blocks = text
     .split(/\n{2,}/)
     .map((block) => block.trim())
@@ -18,7 +59,9 @@ const Paragraphs = ({ text }: { text: string }) => {
       {blocks.map((block, index) => (
         // Paragraph order is the identity here; text can repeat.
         // oxlint-disable-next-line no-array-index-key
-        <p key={`${index}-${block.slice(0, 24)}`}>{block}</p>
+        <p key={`${index}-${block.slice(0, 24)}`}>
+          <Filled ceremony={ceremony} text={block} />
+        </p>
       ))}
     </>
   );
@@ -34,9 +77,9 @@ const ScriptSection = ({
   section: CeremonySection;
 }) => {
   const { showCues, showTimings } = ceremony.printSettings;
-  const fill = (text: string) => fillPlaceholders(text, ceremony);
-  const cue = fill(section.cue).trim();
-  const body = fill(section.body).trim();
+  const fill = (text: string) => <Filled ceremony={ceremony} text={text} />;
+  const cue = section.cue.trim();
+  const body = section.body.trim();
 
   return (
     <section className="ceremony-doc__section">
@@ -53,12 +96,12 @@ const ScriptSection = ({
       </header>
       {showCues && cue ? (
         <p className="ceremony-doc__cue">
-          <strong>Cue:</strong> {cue}
+          <strong>Cue:</strong> {fill(cue)}
         </p>
       ) : null}
       {body ? (
         <div className="ceremony-doc__body">
-          <Paragraphs text={body} />
+          <Paragraphs ceremony={ceremony} text={body} />
         </div>
       ) : null}
     </section>
@@ -96,7 +139,7 @@ const ScriptLayout = ({ ceremony }: { ceremony: Ceremony }) => {
       {ceremony.notes.trim() ? (
         <section className="ceremony-doc__section ceremony-doc__notes">
           <h2>Notes</h2>
-          <Paragraphs text={ceremony.notes} />
+          <Paragraphs ceremony={ceremony} text={ceremony.notes} />
         </section>
       ) : null}
     </>
@@ -107,42 +150,58 @@ const ScriptLayout = ({ ceremony }: { ceremony: Ceremony }) => {
 /** Officiant-only sections that guests never see in the program. */
 const PROGRAM_HIDDEN_TYPES = new Set(["announcements"]);
 
+/** Guests already know the officiant leads; name anyone else who speaks. */
+const showsSpeaker = (speaker: string): boolean => {
+  const name = speaker.trim().toLowerCase();
+  return name !== "" && name !== "officiant" && name !== "{{officiant}}";
+};
+
+/** A ceremony detail, or a marked [Label] when it is still blank. */
+const Detail = ({ label, value }: { label: string; value: string }) =>
+  value.trim() ? (
+    <>{value.trim()}</>
+  ) : (
+    <span className="ceremony-doc__var is-missing">[{label}]</span>
+  );
+
 const ProgramLayout = ({ ceremony }: { ceremony: Ceremony }) => {
   const sections = ceremony.sections.filter(
     (section) => section.enabled && !PROGRAM_HIDDEN_TYPES.has(section.type)
   );
-  const fill = (text: string) => fillPlaceholders(text, ceremony);
+  const fill = (text: string) => <Filled ceremony={ceremony} text={text} />;
   const date = formatCeremonyDate(ceremony.ceremonyDate);
 
   return (
     <div className="ceremony-doc__program">
       <span className="ceremony-doc__eyebrow">The marriage of</span>
       <h1>
-        {ceremony.partnerOne || "Partner one"}
+        <Detail label="Partner one" value={ceremony.partnerOne} />
         <span className="ceremony-doc__amp">&amp;</span>
-        {ceremony.partnerTwo || "Partner two"}
+        <Detail label="Partner two" value={ceremony.partnerTwo} />
       </h1>
-      {date || ceremony.ceremonyTime ? (
-        <p>{[date, ceremony.ceremonyTime].filter(Boolean).join(" · ")}</p>
-      ) : null}
-      {ceremony.venue ? <p>{ceremony.venue}</p> : null}
+      <p>
+        <Detail label="Date" value={date} />
+        {" · "}
+        <Detail label="Time" value={ceremony.ceremonyTime} />
+      </p>
+      <p>
+        <Detail label="Venue" value={ceremony.venue} />
+      </p>
       <hr />
       <h2>Order of Ceremony</h2>
       <ol className="ceremony-doc__order">
         {sections.map((section) => (
           <li key={section.id}>
             <span>{fill(section.title)}</span>
-            {section.speaker && section.type === "reading" ? (
+            {showsSpeaker(section.speaker) ? (
               <em>{fill(section.speaker)}</em>
             ) : null}
           </li>
         ))}
       </ol>
-      {ceremony.officiant ? (
-        <p className="ceremony-doc__officiant">
-          Officiated by {ceremony.officiant}
-        </p>
-      ) : null}
+      <p className="ceremony-doc__officiant">
+        Officiated by <Detail label="Officiant" value={ceremony.officiant} />
+      </p>
     </div>
   );
 };

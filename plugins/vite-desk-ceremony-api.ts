@@ -2,6 +2,7 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 
 import type { Plugin } from "vite";
 
+import { draftCeremonyField } from "../api/lib/ceremony-ai.js";
 import {
   handleCeremonyRequest,
   readCeremonyDatabaseUrl,
@@ -63,6 +64,23 @@ const handle = async (
   const method = req.method ?? "GET";
   if (!ALLOWED_METHODS.has(method)) {
     json(res, 405, { error: "Method not allowed", ok: false });
+    return;
+  }
+
+  if (url.searchParams.get("resource") === "draft") {
+    // The gateway reads an OIDC token from process.env; Vite keeps
+    // .env.local values in `env` only.
+    if (!process.env.VERCEL_OIDC_TOKEN && env.VERCEL_OIDC_TOKEN) {
+      process.env.VERCEL_OIDC_TOKEN = env.VERCEL_OIDC_TOKEN;
+    }
+    const draft = await draftCeremonyField(
+      parseJson(await readRequestBody(req)),
+      {
+        gatewayApiKey: env.AI_GATEWAY_API_KEY ?? process.env.AI_GATEWAY_API_KEY,
+        groqApiKey: env.GROQ_API_KEY ?? process.env.GROQ_API_KEY,
+      }
+    );
+    json(res, draft.status, draft.body);
     return;
   }
 

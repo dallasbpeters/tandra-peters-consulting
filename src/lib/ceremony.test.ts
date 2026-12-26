@@ -7,9 +7,11 @@ import {
   formatMinutes,
   missingPlaceholders,
   moveItem,
+  splitPlaceholders,
   startOffsets,
   totalMinutes,
   unfinishedNotes,
+  unknownPlaceholders,
 } from "./ceremony";
 
 const details = {
@@ -46,12 +48,12 @@ describe(fillPlaceholders, () => {
 describe(missingPlaceholders, () => {
   it("lists details still needed by enabled sections only", () => {
     const sections = [
-      createSection("custom", { body: "Welcome to {{venue}}" }),
+      createSection("custom", { body: "Welcome to {{venue}} {{pet}}" }),
       createSection("custom", { body: "{{officiant}}", enabled: false }),
     ];
-    expect(
-      missingPlaceholders(sections, { ...details, officiant: "", venue: "" })
-    ).toStrictEqual(["venue"]);
+    const blank = { ...details, officiant: "", venue: "" };
+    expect(missingPlaceholders(sections, blank)).toStrictEqual(["venue"]);
+    expect(unknownPlaceholders(sections, blank)).toStrictEqual(["pet"]);
   });
 });
 
@@ -115,5 +117,21 @@ describe(unfinishedNotes, () => {
       createSection("custom", { body: "Done.", title: "Welcome" }),
     ];
     expect(unfinishedNotes(sections)).toStrictEqual(["Vows"]);
+  });
+});
+
+describe(splitPlaceholders, () => {
+  it("marks each placeholder filled, missing, or unknown and keeps the text", () => {
+    const text = "Hi {{partnerOne}} at {{venue}} {{pet}}!";
+    const parts = splitPlaceholders(text, { ...details, venue: " " });
+    expect(parts.map((part) => part.raw).join("")).toBe(text);
+    expect(
+      parts.filter((part) => part.status).map((part) => [part.key, part.status])
+    ).toStrictEqual([
+      ["partnerOne", "filled"],
+      ["venue", "missing"],
+      ["pet", "unknown"],
+    ]);
+    expect(parts.find((part) => part.key === "partnerOne")?.value).toBe("Sam");
   });
 });

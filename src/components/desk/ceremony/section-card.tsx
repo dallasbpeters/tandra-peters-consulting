@@ -7,16 +7,23 @@ import {
   NavArrowUp,
   Trash,
 } from "iconoir-react";
-import { useId } from "react";
 
-import type { CeremonySection } from "../../../lib/ceremony";
-import { PLACEHOLDERS, SECTION_CATALOG } from "../../../lib/ceremony";
+import type {
+  Ceremony,
+  CeremonySection,
+  DraftField,
+} from "../../../lib/ceremony";
+import { SECTION_CATALOG } from "../../../lib/ceremony";
+import { AiAssist } from "./ai-assist";
+import { TokenField } from "./token-field";
 
 interface SectionCardProps {
+  ceremony: Ceremony;
   index: number;
   isFirst: boolean;
   isLast: boolean;
   onChange: (patch: Partial<CeremonySection>) => void;
+  onDraft: (field: DraftField, instruction: string) => Promise<string>;
   onDuplicate: () => void;
   onMove: (direction: -1 | 1) => void;
   onPickReading: () => void;
@@ -27,27 +34,21 @@ interface SectionCardProps {
 const MINUTE_STEP = 0.5;
 
 export const SectionCard = ({
+  ceremony,
   index,
   isFirst,
   isLast,
   onChange,
+  onDraft,
   onDuplicate,
   onMove,
   onPickReading,
   onRemove,
   section,
 }: SectionCardProps) => {
-  const baseId = useId();
   const kindLabel = SECTION_CATALOG[section.type]?.label ?? "Custom section";
   const canPickReading =
     section.type === "reading" || section.type === "custom";
-
-  const insertPlaceholder = (key: string) => {
-    const token = `{{${key}}}`;
-    onChange({
-      body: section.body ? `${section.body.trimEnd()} ${token}` : token,
-    });
-  };
 
   return (
     <li
@@ -109,13 +110,22 @@ export const SectionCard = ({
       </div>
 
       <div className="ceremony-section__row">
-        <label className="ceremony-field ceremony-field--grow">
-          <span>Heading</span>
+        <div className="ceremony-field ceremony-field--grow">
+          <div className="ceremony-field__head">
+            <label htmlFor={`heading-${section.id}`}>Heading</label>
+            <AiAssist
+              fieldName="heading"
+              onChange={(title) => onChange({ title })}
+              onDraft={(instruction) => onDraft("title", instruction)}
+              value={section.title}
+            />
+          </div>
           <input
+            id={`heading-${section.id}`}
             onChange={(event) => onChange({ title: event.target.value })}
             value={section.title}
           />
-        </label>
+        </div>
         <label className="ceremony-field">
           <span>Spoken by</span>
           <input
@@ -139,48 +149,39 @@ export const SectionCard = ({
         </label>
       </div>
 
-      <label className="ceremony-field">
-        <span>Script</span>
-        <textarea
-          aria-describedby={`${baseId}-tokens`}
-          onChange={(event) => onChange({ body: event.target.value })}
-          placeholder="What is said out loud. Leave a blank line between paragraphs."
-          rows={Math.min(14, Math.max(3, section.body.split("\n").length + 1))}
-          value={section.body}
-        />
-      </label>
-      <div className="ceremony-section__tokens" id={`${baseId}-tokens`}>
-        <span>Insert:</span>
-        {PLACEHOLDERS.map((placeholder) => (
-          <button
-            key={placeholder.key}
-            onClick={() => insertPlaceholder(placeholder.key)}
-            type="button"
-          >
-            {placeholder.label}
-          </button>
-        ))}
-        {canPickReading ? (
-          <button
-            className="ceremony-section__reading"
-            onClick={onPickReading}
-            type="button"
-          >
-            <BookStack aria-hidden height={14} width={14} />
-            Choose a reading
-          </button>
-        ) : null}
-      </div>
+      <TokenField
+        ceremony={ceremony}
+        extraTools={
+          canPickReading ? (
+            <button
+              className="ceremony-section__reading"
+              onClick={onPickReading}
+              type="button"
+            >
+              <BookStack aria-hidden height={14} width={14} />
+              Choose a reading
+            </button>
+          ) : null
+        }
+        draftName="script"
+        label="Script"
+        onChange={(body) => onChange({ body })}
+        onDraft={(instruction) => onDraft("body", instruction)}
+        placeholder="What is said out loud. Leave a blank line between paragraphs. Type @ to add a name or detail."
+        showInsertButtons
+        value={section.body}
+      />
 
-      <label className="ceremony-field">
-        <span>Cue (for the officiant, not read aloud)</span>
-        <textarea
-          onChange={(event) => onChange({ cue: event.target.value })}
-          placeholder="Music starts, rings come forward, guests rise…"
-          rows={2}
-          value={section.cue}
-        />
-      </label>
+      <TokenField
+        ceremony={ceremony}
+        draftName="cue"
+        label="Cue (for the officiant, not read aloud)"
+        minRows={2}
+        onChange={(cue) => onChange({ cue })}
+        onDraft={(instruction) => onDraft("cue", instruction)}
+        placeholder="Music starts, rings come forward, guests rise…"
+        value={section.cue}
+      />
     </li>
   );
 };
