@@ -389,46 +389,112 @@ type PlaceholderSource = Pick<
 
 const PLACEHOLDER_PATTERN = /\{\{\s*(\w+)\s*\}\}/g;
 
+const placeholderValues = (
+  source: PlaceholderSource
+): Record<string, string> => ({
+  date: formatCeremonyDate(source.ceremonyDate),
+  officiant: source.officiant,
+  partnerOne: source.partnerOne,
+  partnerTwo: source.partnerTwo,
+  venue: source.venue,
+});
+
+export type PlaceholderStatus = "filled" | "missing" | "unknown";
+
+export interface TextPart {
+  /** Placeholder key, when this part is a {{placeholder}}. */
+  key?: string;
+  /** Friendly name of the placeholder, such as "Partner one". */
+  label?: string;
+  /** The original text, exactly as typed. */
+  raw: string;
+  status?: PlaceholderStatus;
+  /** The ceremony detail the placeholder stands for (trimmed). */
+  value?: string;
+}
+
+/**
+ * Splits text into plain runs and {{placeholder}} tokens, each marked with
+ * whether the ceremony detail behind it is filled, blank, or unknown. Joining
+ * every `raw` gives back the original text.
+ */
+export const splitPlaceholders = (
+  text: string,
+  source: PlaceholderSource
+): TextPart[] => {
+  const values = placeholderValues(source);
+  const parts: TextPart[] = [];
+  let cursor = 0;
+  for (const match of text.matchAll(PLACEHOLDER_PATTERN)) {
+    const start = match.index ?? 0;
+    if (start > cursor) {
+      parts.push({ raw: text.slice(cursor, start) });
+    }
+    const key = match[1] ?? "";
+    const placeholder = PLACEHOLDERS.find((entry) => entry.key === key);
+    const value = values[key]?.trim() ?? "";
+    let status: PlaceholderStatus = "unknown";
+    if (placeholder) {
+      status = value ? "filled" : "missing";
+    }
+    parts.push({
+      key,
+      label: placeholder?.label,
+      raw: match[0],
+      status,
+      value,
+    });
+    cursor = start + match[0].length;
+  }
+  if (cursor < text.length) {
+    parts.push({ raw: text.slice(cursor) });
+  }
+  return parts;
+};
+
 /** Swaps {{placeholders}} for the ceremony's details. Unknown keys stay. */
 export const fillPlaceholders = (
   text: string,
   source: PlaceholderSource
 ): string => {
-  const values: Record<string, string> = {
-    date: formatCeremonyDate(source.ceremonyDate),
-    officiant: source.officiant,
-    partnerOne: source.partnerOne,
-    partnerTwo: source.partnerTwo,
-    venue: source.venue,
-  };
+  const values = placeholderValues(source);
   return text.replaceAll(PLACEHOLDER_PATTERN, (match, key: string) => {
     const value = values[key];
     return value?.trim() ? value : match;
   });
 };
 
-/** Placeholders still unfilled because a ceremony detail is blank. */
-export const missingPlaceholders = (
+const placeholdersWithStatus = (
   sections: CeremonySection[],
-  source: PlaceholderSource
+  source: PlaceholderSource,
+  status: PlaceholderStatus
 ): string[] => {
-  const missing = new Set<string>();
+  const found = new Set<string>();
   for (const section of sections) {
     if (!section.enabled) {
       continue;
     }
-    const filled = fillPlaceholders(
-      `${section.title}\n${section.body}\n${section.cue}`,
-      source
-    );
-    for (const match of filled.matchAll(PLACEHOLDER_PATTERN)) {
-      if (match[1]) {
-        missing.add(match[1]);
+    const text = `${section.title}\n${section.body}\n${section.cue}\n${section.speaker}`;
+    for (const part of splitPlaceholders(text, source)) {
+      if (part.status === status && part.key) {
+        found.add(part.key);
       }
     }
   }
-  return [...missing];
+  return [...found];
 };
+
+/** Known placeholders still unfilled because a ceremony detail is blank. */
+export const missingPlaceholders = (
+  sections: CeremonySection[],
+  source: PlaceholderSource
+): string[] => placeholdersWithStatus(sections, source, "missing");
+
+/** {{placeholders}} that match no ceremony detail, such as a typo. */
+export const unknownPlaceholders = (
+  sections: CeremonySection[],
+  source: PlaceholderSource
+): string[] => placeholdersWithStatus(sections, source, "unknown");
 
 const BRACKET_NOTE_PATTERN = /\[[^\]\n]+\]/;
 

@@ -24,6 +24,7 @@ import {
   formatMinutes,
   missingPlaceholders,
   unfinishedNotes,
+  unknownPlaceholders,
   moveItem,
   newSectionId,
   totalMinutes,
@@ -31,6 +32,7 @@ import {
 import type { AuthHeader } from "../../../lib/desk-types";
 import { CeremonyCrumbs } from "./ceremony-crumbs";
 import { CeremonyDocument } from "./ceremony-document";
+import { PaperPreview } from "./paper-preview";
 import { ReadingPicker } from "./reading-picker";
 import { SectionCard } from "./section-card";
 
@@ -297,6 +299,7 @@ export const CeremonyEditor = ({
       minutes,
       missing: missingPlaceholders(ceremony.sections, ceremony),
       notes: unfinishedNotes(ceremony.sections),
+      unknown: unknownPlaceholders(ceremony.sections, ceremony),
     };
   }, [ceremony]);
 
@@ -369,6 +372,15 @@ export const CeremonyEditor = ({
                 Details so the script reads right.
               </p>
             ) : null}
+            {stats.unknown.length > 0 ? (
+              <p className="ceremony-message is-warn">
+                {stats.unknown.map((key) => `{{${key}}}`).join(", ")}{" "}
+                {stats.unknown.length === 1
+                  ? "is not a detail"
+                  : "are not details"}
+                . Type @ to pick one from the list.
+              </p>
+            ) : null}
             {stats.notes.length > 0 ? (
               <p className="ceremony-message is-warn">
                 Replace the [bracket notes] in {stats.notes.join(", ")} before
@@ -379,6 +391,7 @@ export const CeremonyEditor = ({
             <ol className="ceremony-sections">
               {ceremony.sections.map((section, index) => (
                 <SectionCard
+                  ceremony={ceremony}
                   index={index}
                   isFirst={index === 0}
                   isLast={index === ceremony.sections.length - 1}
@@ -475,9 +488,7 @@ export const CeremonyEditor = ({
             onPrint={print}
             settings={ceremony.printSettings}
           />
-          <div className="ceremony-paper">
-            <CeremonyDocument ceremony={ceremony} />
-          </div>
+          <PaperPreview ceremony={ceremony} />
         </aside>
       </div>
 

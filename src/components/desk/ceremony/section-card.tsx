@@ -7,12 +7,13 @@ import {
   NavArrowUp,
   Trash,
 } from "iconoir-react";
-import { useId } from "react";
 
-import type { CeremonySection } from "../../../lib/ceremony";
-import { PLACEHOLDERS, SECTION_CATALOG } from "../../../lib/ceremony";
+import type { Ceremony, CeremonySection } from "../../../lib/ceremony";
+import { SECTION_CATALOG } from "../../../lib/ceremony";
+import { TokenField } from "./token-field";
 
 interface SectionCardProps {
+  ceremony: Ceremony;
   index: number;
   isFirst: boolean;
   isLast: boolean;
@@ -27,6 +28,7 @@ interface SectionCardProps {
 const MINUTE_STEP = 0.5;
 
 export const SectionCard = ({
+  ceremony,
   index,
   isFirst,
   isLast,
@@ -37,17 +39,9 @@ export const SectionCard = ({
   onRemove,
   section,
 }: SectionCardProps) => {
-  const baseId = useId();
   const kindLabel = SECTION_CATALOG[section.type]?.label ?? "Custom section";
   const canPickReading =
     section.type === "reading" || section.type === "custom";
-
-  const insertPlaceholder = (key: string) => {
-    const token = `{{${key}}}`;
-    onChange({
-      body: section.body ? `${section.body.trimEnd()} ${token}` : token,
-    });
-  };
 
   return (
     <li
@@ -139,48 +133,35 @@ export const SectionCard = ({
         </label>
       </div>
 
-      <label className="ceremony-field">
-        <span>Script</span>
-        <textarea
-          aria-describedby={`${baseId}-tokens`}
-          onChange={(event) => onChange({ body: event.target.value })}
-          placeholder="What is said out loud. Leave a blank line between paragraphs."
-          rows={Math.min(14, Math.max(3, section.body.split("\n").length + 1))}
-          value={section.body}
-        />
-      </label>
-      <div className="ceremony-section__tokens" id={`${baseId}-tokens`}>
-        <span>Insert:</span>
-        {PLACEHOLDERS.map((placeholder) => (
-          <button
-            key={placeholder.key}
-            onClick={() => insertPlaceholder(placeholder.key)}
-            type="button"
-          >
-            {placeholder.label}
-          </button>
-        ))}
-        {canPickReading ? (
-          <button
-            className="ceremony-section__reading"
-            onClick={onPickReading}
-            type="button"
-          >
-            <BookStack aria-hidden height={14} width={14} />
-            Choose a reading
-          </button>
-        ) : null}
-      </div>
+      <TokenField
+        ceremony={ceremony}
+        extraTools={
+          canPickReading ? (
+            <button
+              className="ceremony-section__reading"
+              onClick={onPickReading}
+              type="button"
+            >
+              <BookStack aria-hidden height={14} width={14} />
+              Choose a reading
+            </button>
+          ) : null
+        }
+        label="Script"
+        onChange={(body) => onChange({ body })}
+        placeholder="What is said out loud. Leave a blank line between paragraphs. Type @ to add a name or detail."
+        showInsertButtons
+        value={section.body}
+      />
 
-      <label className="ceremony-field">
-        <span>Cue (for the officiant, not read aloud)</span>
-        <textarea
-          onChange={(event) => onChange({ cue: event.target.value })}
-          placeholder="Music starts, rings come forward, guests rise…"
-          rows={2}
-          value={section.cue}
-        />
-      </label>
+      <TokenField
+        ceremony={ceremony}
+        label="Cue (for the officiant, not read aloud)"
+        minRows={2}
+        onChange={(cue) => onChange({ cue })}
+        placeholder="Music starts, rings come forward, guests rise…"
+        value={section.cue}
+      />
     </li>
   );
 };
