@@ -69,6 +69,11 @@ const DeskPage = lazy(async () => {
   return { default: module.DeskPage };
 });
 
+const CeremonyPage = lazy(async () => {
+  const module = await import("./pages/ceremony-page");
+  return { default: module.CeremonyPage };
+});
+
 const WalkSessionPage = lazy(async () => {
   const module = await import("./pages/walk-session-page");
   return { default: module.WalkSessionPage };
@@ -193,6 +198,8 @@ const appRouter = createBrowserRouter([
       { element: <ArticlePage />, path: "articles/:slug" },
       { element: <SeoDashboardPage />, path: "seo" },
       { element: <DeskPage />, path: "desk" },
+      { element: <CeremonyPage />, path: "desk/ceremony" },
+      { element: <CeremonyPage />, path: "desk/ceremony/:ceremonyId" },
       { element: <WalkSessionPage />, path: "desk/walk/:targetId" },
       { element: <ContentCalendarPage />, path: "calendar" },
       { element: <PrivacyPolicyPage />, path: "privacy" },

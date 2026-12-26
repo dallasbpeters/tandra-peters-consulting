@@ -3,6 +3,7 @@ import {
   Calendar,
   CheckCircle,
   Desk,
+  Heart,
   Mail,
   MediaImage,
   StatsUpSquare,
@@ -223,6 +224,10 @@ export const DeskDashboard = ({
             <TransitionLink className="desk-secondary-link" to="/calendar">
               <Calendar aria-hidden height={18} width={18} />
               Plan content calendar
+            </TransitionLink>
+            <TransitionLink className="desk-secondary-link" to="/desk/ceremony">
+              <Heart aria-hidden height={18} width={18} />
+              Ceremony builder
             </TransitionLink>
           </nav>
         </header>

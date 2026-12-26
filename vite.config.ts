@@ -16,6 +16,7 @@ import { viteContentCalendarApi } from "./plugins/vite-content-calendar-api";
 import { viteDeskAreaIntelApi } from "./plugins/vite-desk-area-intel-api";
 import { viteDeskBoardApi } from "./plugins/vite-desk-board-api";
 import { viteDeskCaptureApi } from "./plugins/vite-desk-capture-api";
+import { viteDeskCeremonyApi } from "./plugins/vite-desk-ceremony-api";
 import { viteDeskDirectMailApi } from "./plugins/vite-desk-direct-mail-api";
 import { viteDeskHomesApi } from "./plugins/vite-desk-homes-api";
 import { viteDeskPlanApi } from "./plugins/vite-desk-plan-api";
@@ -138,6 +139,7 @@ export default defineConfig(({ mode }) => {
     viteAdVersionsApi(env) as unknown as PluginOption,
     viteDeskAreaIntelApi(env) as unknown as PluginOption,
     viteDeskBoardApi(env) as unknown as PluginOption,
+    viteDeskCeremonyApi(env) as unknown as PluginOption,
     viteDeskCaptureApi(env) as unknown as PluginOption,
     viteDeskDirectMailApi(env) as unknown as PluginOption,
     viteDeskHomesApi(env) as unknown as PluginOption,

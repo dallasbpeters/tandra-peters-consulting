@@ -1,0 +1,1003 @@
+/* Ceremony builder — /desk/ceremony. Sizes use the 4px spacing step. */
+
+.ceremony-shell {
+  --ceremony-unit: var(--theme-spacing-xs); /* 4px */
+  --ceremony-control: calc(var(--ceremony-unit) * 11); /* 44px */
+  --ceremony-line: var(--theme-palette-paper-200);
+  --ceremony-ink: var(--theme-palette-granite-950);
+  --ceremony-muted: var(--theme-palette-granite-700);
+
+  display: grid;
+  gap: var(--theme-spacing-lg);
+  padding-block: var(--theme-spacing-xl) var(--theme-spacing-section);
+  color: var(--ceremony-ink);
+}
+
+.ceremony-crumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  padding: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.ceremony-crumbs li + li::before {
+  margin-right: var(--theme-spacing-xs);
+  color: var(--ceremony-muted);
+  content: "/";
+}
+
+.ceremony-crumbs a {
+  color: var(--ceremony-muted);
+  text-decoration: none;
+}
+
+.ceremony-crumbs a:hover {
+  color: var(--ceremony-ink);
+}
+
+.ceremony-crumbs [aria-current="page"] {
+  font-weight: 600;
+}
+
+.ceremony-hero {
+  display: grid;
+  gap: var(--theme-spacing-sm);
+  padding: var(--theme-spacing-xxl);
+  color: var(--theme-color-white);
+  background: var(--theme-palette-everglade-950);
+  border-radius: var(--theme-radius-large);
+}
+
+.ceremony-hero h1 {
+  margin: 0;
+  font-size: clamp(1.5rem, 4vw, 2.4rem);
+  line-height: 1.05;
+}
+
+.ceremony-hero p {
+  max-width: 44rem;
+  margin: 0;
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.ceremony-card {
+  display: grid;
+  gap: var(--theme-spacing-md);
+  min-width: 0;
+  padding: var(--theme-spacing-lg);
+  margin: 0;
+  background: var(--theme-color-white);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-card h2,
+.ceremony-card legend {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--ceremony-ink);
+}
+
+.ceremony-card legend {
+  padding: 0 var(--theme-spacing-xs);
+}
+
+.ceremony-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+}
+
+/* Fields */
+
+.ceremony-field {
+  display: grid;
+  gap: var(--theme-spacing-xs);
+  min-width: 0;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ceremony-ink);
+}
+
+.ceremony-field input,
+.ceremony-field select,
+.ceremony-field textarea {
+  width: 100%;
+  min-height: var(--ceremony-control);
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ceremony-ink);
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-bottom-color: var(--theme-palette-paper-400);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-field textarea {
+  line-height: 1.6;
+  resize: vertical;
+}
+
+.ceremony-field :focus-visible,
+.ceremony-button:focus-visible,
+.ceremony-icon-button:focus-visible,
+.ceremony-section__tools button:focus-visible,
+.ceremony-section__tokens button:focus-visible,
+.ceremony-tabs label:has(input:focus-visible) {
+  outline: 2px solid var(--theme-palette-accent-800);
+  outline-offset: 2px;
+}
+
+.ceremony-field--grow {
+  flex: 1 1 14rem;
+}
+
+.ceremony-field--minutes {
+  flex: 0 0 calc(var(--ceremony-unit) * 24); /* 96px */
+}
+
+.ceremony-check {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  min-height: var(--ceremony-control);
+  font-size: 0.875rem;
+  cursor: pointer;
+}
+
+.ceremony-check input {
+  width: calc(var(--ceremony-unit) * 4); /* 16px */
+  height: calc(var(--ceremony-unit) * 4); /* 16px */
+  accent-color: var(--theme-palette-accent-800);
+}
+
+/* Buttons: one radius, 44px tall, normal-weight labels, filled has no border */
+
+.ceremony-button,
+.ceremony-icon-button {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  justify-content: center;
+  min-height: var(--ceremony-control);
+  padding: 0 var(--theme-spacing-lg);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 400;
+  line-height: 1;
+  color: var(--ceremony-ink);
+  cursor: pointer;
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-small);
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.ceremony-icon-button {
+  width: var(--ceremony-control);
+  padding: 0;
+}
+
+.ceremony-button:hover:not(:disabled),
+.ceremony-icon-button:hover:not(:disabled) {
+  background: var(--theme-color-paper-dim);
+}
+
+.ceremony-button:active:not(:disabled),
+.ceremony-icon-button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+.ceremony-button:disabled,
+.ceremony-icon-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+
+.ceremony-button.is-primary {
+  color: var(--theme-color-white);
+  background: var(--theme-palette-everglade-950);
+  border: 0;
+}
+
+.ceremony-button.is-primary:hover:not(:disabled) {
+  background: var(--theme-palette-accent-800);
+}
+
+.ceremony-button.is-danger,
+.ceremony-icon-button.is-danger:hover:not(:disabled) {
+  color: var(--theme-color-white);
+  background: var(--theme-color-danger);
+  border: 0;
+}
+
+/* Messages */
+
+.ceremony-message {
+  padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+  margin: 0;
+  font-size: 0.875rem;
+  background: var(--theme-color-paper);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-message.is-error {
+  color: var(--theme-color-danger);
+  background: color-mix(
+    in oklch,
+    var(--theme-color-danger) 10%,
+    var(--theme-color-white)
+  );
+}
+
+.ceremony-message.is-warn {
+  background: color-mix(
+    in oklch,
+    var(--theme-palette-gold-400) 22%,
+    var(--theme-color-white)
+  );
+}
+
+.ceremony-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+/* List page */
+
+.ceremony-new .ceremony-section__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-md);
+}
+
+.ceremony-styles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+  gap: var(--theme-spacing-sm);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.ceremony-styles legend {
+  margin-bottom: var(--theme-spacing-xs);
+  font-size: 0.8125rem;
+  font-weight: 600;
+}
+
+.ceremony-style {
+  position: relative;
+  display: grid;
+  align-content: start;
+  gap: var(--theme-spacing-xs);
+  padding: var(--theme-spacing-md);
+  font-size: 0.9375rem;
+  cursor: pointer;
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-style input {
+  position: absolute;
+  opacity: 0;
+}
+
+.ceremony-style strong {
+  font-weight: 600;
+}
+
+.ceremony-style span {
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-style.is-selected {
+  background: var(--theme-color-white);
+  box-shadow: 0 0 0 4px var(--theme-palette-paper-200);
+  border-color: var(--theme-palette-granite-700);
+}
+
+.ceremony-style:has(input:focus-visible) {
+  outline: 2px solid var(--theme-palette-accent-800);
+  outline-offset: 2px;
+}
+
+.ceremony-new > .ceremony-button {
+  justify-self: start;
+}
+
+.ceremony-saved {
+  display: grid;
+  gap: var(--theme-spacing-xs);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ceremony-saved li {
+  display: flex;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+  padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+  background: var(--theme-color-paper);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-saved__link {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.ceremony-saved__link strong {
+  font-weight: 600;
+}
+
+.ceremony-saved__link:hover strong {
+  text-decoration: underline;
+}
+
+.ceremony-saved__link span {
+  font-size: 0.8125rem;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-saved__actions {
+  display: flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  font-size: 0.875rem;
+}
+
+/* Editor */
+
+.ceremony-toolbar {
+  position: sticky;
+  top: var(--site-header-height, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+  align-items: center;
+  padding: var(--theme-spacing-xs) var(--theme-spacing-md);
+  background: color-mix(in oklch, var(--theme-color-white) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-toolbar h1 {
+  flex: 1;
+  min-width: 10rem;
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.ceremony-save {
+  font-size: 0.8125rem;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-save.is-saved::before {
+  content: "✓ ";
+}
+
+.ceremony-save.is-error {
+  color: var(--theme-color-danger);
+}
+
+.ceremony-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: var(--theme-spacing-lg);
+  align-items: start;
+}
+
+.ceremony-layout__edit {
+  display: grid;
+  gap: var(--theme-spacing-lg);
+  min-width: 0;
+}
+
+.ceremony-layout__preview {
+  position: sticky;
+  top: calc(var(--site-header-height, 0px) + var(--theme-spacing-xxxxl));
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  gap: var(--theme-spacing-md);
+  min-width: 0;
+  max-height: calc(
+    100dvh - var(--site-header-height, 0px) - var(--theme-spacing-xxxxl) -
+      var(--theme-spacing-lg)
+  );
+}
+
+.ceremony-details {
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+}
+
+.ceremony-details__wide {
+  grid-column: 1 / -1;
+}
+
+.ceremony-runtime {
+  display: inline-flex;
+  gap: var(--theme-spacing-tight);
+  align-items: center;
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  text-transform: uppercase;
+  background: var(--theme-color-paper);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-runtime.is-over {
+  color: var(--theme-color-white);
+  background: var(--theme-color-danger);
+}
+
+.ceremony-sections {
+  display: grid;
+  gap: var(--theme-spacing-md);
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.ceremony-section {
+  display: grid;
+  gap: var(--theme-spacing-sm);
+  padding: var(--theme-spacing-md);
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+  scroll-margin-top: calc(var(--ceremony-unit) * 32); /* 128px */
+}
+
+.ceremony-section .ceremony-field input,
+.ceremony-section .ceremony-field select,
+.ceremony-section .ceremony-field textarea {
+  background: var(--theme-color-white);
+}
+
+.ceremony-section.is-skipped {
+  opacity: 0.55;
+}
+
+.ceremony-section.is-skipped .ceremony-section__kind::after {
+  content: " · left out";
+}
+
+.ceremony-section__bar {
+  display: flex;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+}
+
+.ceremony-section__index {
+  display: grid;
+  place-items: center;
+  width: calc(var(--ceremony-unit) * 6); /* 24px */
+  height: calc(var(--ceremony-unit) * 6); /* 24px */
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--theme-color-white);
+  background: var(--theme-palette-granite-950);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-section__kind {
+  flex: 1;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  color: var(--ceremony-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ceremony-section__tools {
+  display: flex;
+  gap: 2px;
+}
+
+.ceremony-section__tools button {
+  display: grid;
+  place-items: center;
+  width: calc(var(--ceremony-unit) * 9); /* 36px */
+  height: calc(var(--ceremony-unit) * 9); /* 36px */
+  color: var(--ceremony-ink);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-section__tools button:hover:not(:disabled) {
+  background: var(--theme-color-white);
+}
+
+.ceremony-section__tools button.is-danger:hover {
+  color: var(--theme-color-white);
+  background: var(--theme-color-danger);
+}
+
+.ceremony-section__tools button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.ceremony-section__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+}
+
+.ceremony-section__tokens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-tight);
+  align-items: center;
+  margin-top: calc(var(--theme-spacing-xs) * -1);
+  font-size: 0.8125rem;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-section__tokens button {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  min-height: calc(var(--ceremony-unit) * 8); /* 32px */
+  padding: 0 var(--theme-spacing-sm);
+  font: inherit;
+  color: var(--ceremony-ink);
+  cursor: pointer;
+  background: var(--theme-color-white);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-section__tokens .ceremony-section__reading {
+  color: var(--theme-color-white);
+  background: var(--theme-palette-everglade-950);
+  border: 0;
+}
+
+.ceremony-confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+  padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+  background: color-mix(
+    in oklch,
+    var(--theme-color-danger) 8%,
+    var(--theme-color-white)
+  );
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-confirm p {
+  flex: 1;
+  margin: 0;
+  font-weight: 600;
+}
+
+.ceremony-add {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+  align-items: end;
+}
+
+/* Print controls + on-screen paper preview */
+
+.ceremony-print-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+  align-items: end;
+  justify-content: space-between;
+  padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+  background: var(--theme-color-white);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-print-controls__row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-md);
+  align-items: center;
+}
+
+.ceremony-tabs {
+  display: flex;
+  gap: var(--theme-spacing-lg);
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.ceremony-tabs label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--ceremony-control);
+  padding: 0 var(--theme-spacing-xs);
+  font-size: 0.9375rem;
+  color: var(--ceremony-muted);
+  cursor: pointer;
+}
+
+.ceremony-tabs input {
+  position: absolute;
+  opacity: 0;
+}
+
+.ceremony-tabs label:has(input:checked) {
+  color: var(--ceremony-ink);
+  box-shadow: inset 0 -2px 0 var(--theme-palette-everglade-950);
+}
+
+.ceremony-paper {
+  min-height: 0;
+  overflow: auto;
+  background: var(--theme-color-paper-dim);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-paper .ceremony-doc {
+  padding: var(--theme-spacing-xxl) var(--theme-spacing-xxl);
+  margin: var(--theme-spacing-md);
+  background: var(--theme-palette-paper-light-50);
+  border: 1px solid var(--ceremony-line);
+}
+
+/* Readings dialog */
+
+.ceremony-dialog {
+  position: fixed;
+  inset: 0;
+  width: min(48rem, calc(100vw - var(--theme-spacing-xxl)));
+  max-height: calc(100dvh - var(--theme-spacing-xxl));
+  padding: 0;
+  margin: auto;
+  color: var(--theme-palette-granite-950);
+  border: 0;
+  border-radius: var(--theme-radius-medium);
+  box-shadow: var(--theme-shadow-sm);
+}
+
+.ceremony-dialog::backdrop {
+  position: fixed;
+  inset: 0;
+  background: color-mix(
+    in oklch,
+    var(--theme-palette-granite-950) 45%,
+    transparent
+  );
+}
+
+.ceremony-dialog__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--theme-spacing-sm) var(--theme-spacing-lg);
+  background: var(--theme-color-white);
+  border-bottom: 1px solid var(--theme-palette-paper-200);
+}
+
+.ceremony-dialog__head h2 {
+  margin: 0;
+  font-size: 1.125rem;
+}
+
+.ceremony-dialog__filters,
+.ceremony-dialog__add,
+.ceremony-dialog > .ceremony-message,
+.ceremony-dialog > .ceremony-empty {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+  margin: var(--theme-spacing-md) var(--theme-spacing-lg);
+}
+
+.ceremony-dialog__add {
+  display: grid;
+  padding-top: var(--theme-spacing-md);
+  border-top: 1px solid var(--theme-palette-paper-200);
+}
+
+.ceremony-dialog__add h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.ceremony-dialog__add .ceremony-button {
+  justify-self: start;
+}
+
+.ceremony-readings {
+  display: grid;
+  gap: var(--theme-spacing-sm);
+  padding: 0;
+  margin: 0 var(--theme-spacing-lg);
+  list-style: none;
+}
+
+.ceremony-readings li {
+  display: flex;
+  gap: var(--theme-spacing-md);
+  align-items: start;
+  padding: var(--theme-spacing-md);
+  background: var(--theme-color-paper);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-readings li > div:first-child {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ceremony-readings strong {
+  font-weight: 600;
+}
+
+.ceremony-readings li span {
+  font-size: 0.8125rem;
+  color: var(--theme-palette-granite-700);
+}
+
+.ceremony-readings li p {
+  display: -webkit-box;
+  margin: var(--theme-spacing-xs) 0 0;
+  overflow: hidden;
+  font-size: 0.9375rem;
+  line-height: 1.5;
+  white-space: pre-line;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+}
+
+.ceremony-readings__actions {
+  display: flex;
+  gap: var(--theme-spacing-xs);
+}
+
+/* The document: shared by the preview and the printout */
+
+.ceremony-doc {
+  --doc-size: 1.125rem;
+
+  max-width: 42rem;
+  font-size: var(--doc-size);
+  line-height: 1.6;
+  color: var(--theme-palette-granite-950);
+}
+
+.ceremony-doc[data-font-size="regular"] {
+  --doc-size: 1rem;
+}
+
+.ceremony-doc[data-font-size="xlarge"] {
+  --doc-size: 1.375rem;
+}
+
+.ceremony-doc h1,
+.ceremony-doc h2 {
+  color: var(--theme-palette-granite-950);
+  letter-spacing: 0;
+}
+
+.ceremony-doc__eyebrow {
+  display: block;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: var(--theme-palette-granite-700);
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.ceremony-doc__cover {
+  padding-bottom: 1em;
+  margin-bottom: 1.5em;
+  border-bottom: 1px solid var(--theme-palette-paper-200);
+}
+
+.ceremony-doc__cover h1 {
+  margin: 0.25em 0;
+  font-size: 1.8em;
+  line-height: 1.15;
+}
+
+.ceremony-doc__cover p {
+  margin: 0.2em 0;
+  font-size: 0.85em;
+  color: var(--theme-palette-granite-700);
+}
+
+.ceremony-doc__section {
+  margin-bottom: 1.6em;
+  break-inside: avoid-page;
+}
+
+.ceremony-doc__section-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1em;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 0.4em;
+  break-after: avoid;
+}
+
+.ceremony-doc__section-head h2 {
+  margin: 0;
+  font-size: 1.15em;
+}
+
+.ceremony-doc__meta {
+  display: inline-flex;
+  gap: 0.75em;
+  font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  font-size: 0.65em;
+  font-weight: 500;
+  color: var(--theme-palette-granite-700);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ceremony-doc__cue {
+  padding: 0.4em 0.7em;
+  margin: 0 0 0.6em;
+  font-size: 0.8em;
+  font-style: italic;
+  color: var(--theme-palette-granite-800);
+  background: var(--theme-color-paper);
+  border-left: 3px solid var(--theme-palette-paper-400);
+}
+
+.ceremony-doc__body p {
+  margin: 0 0 0.7em;
+  white-space: pre-line;
+}
+
+.ceremony-doc__program h1 {
+  display: grid;
+  margin: 0.4em 0;
+  font-size: 2.2em;
+  font-weight: 400;
+  line-height: 1.15;
+}
+
+.ceremony-doc__amp {
+  font-size: 0.6em;
+  color: var(--theme-palette-granite-700);
+}
+
+.ceremony-doc__program p {
+  margin: 0.2em 0;
+}
+
+.ceremony-doc__program h2 {
+  margin: 2em 0 0.8em;
+  font-size: 0.9em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+
+.ceremony-doc__order {
+  display: grid;
+  gap: 0.55em;
+  padding: 0;
+  margin: 0 0 1.5em;
+  list-style: none;
+}
+
+.ceremony-doc__order li {
+  display: grid;
+}
+
+.ceremony-doc__order em {
+  font-size: 0.82em;
+  color: var(--theme-palette-granite-700);
+}
+
+.ceremony-doc__officiant {
+  font-size: 0.9em;
+  color: var(--theme-palette-granite-700);
+}
+
+/* Printing: only the portal copy of the document goes to paper. */
+
+.ceremony-print-root {
+  display: none;
+}
+
+@media (max-width: 960px) {
+  .ceremony-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ceremony-layout__preview {
+    position: static;
+    max-height: none;
+  }
+
+  .ceremony-paper {
+    max-height: 80dvh;
+  }
+}
+
+@media (pointer: coarse) {
+  .ceremony-section__tools button,
+  .ceremony-section__tokens button {
+    min-width: var(--ceremony-control);
+    min-height: var(--ceremony-control);
+  }
+}
+
+@media print {
+  @page {
+    margin: 0.75in;
+  }
+
+  #root,
+  body > *:not(.ceremony-print-root) {
+    display: none !important;
+  }
+
+  body {
+    background: var(--theme-color-white) !important;
+  }
+
+  .ceremony-print-root {
+    display: block;
+  }
+
+  .ceremony-print-root .ceremony-doc {
+    max-width: none;
+    padding: 0;
+    margin: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ceremony-button,
+  .ceremony-icon-button {
+    transition: none;
+  }
+}
