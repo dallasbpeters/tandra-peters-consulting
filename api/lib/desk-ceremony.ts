@@ -102,6 +102,8 @@ export interface ReadingRecord {
 export interface CeremonyBody {
   ceremonies?: CeremonySummary[];
   ceremony?: CeremonyRecord;
+  /** AI-written text for one field (resource=draft). */
+  draft?: string;
   error?: string;
   ok: boolean;
   reading?: ReadingRecord;

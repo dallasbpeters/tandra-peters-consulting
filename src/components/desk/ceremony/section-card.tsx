@@ -8,8 +8,13 @@ import {
   Trash,
 } from "iconoir-react";
 
-import type { Ceremony, CeremonySection } from "../../../lib/ceremony";
+import type {
+  Ceremony,
+  CeremonySection,
+  DraftField,
+} from "../../../lib/ceremony";
 import { SECTION_CATALOG } from "../../../lib/ceremony";
+import { AiAssist } from "./ai-assist";
 import { TokenField } from "./token-field";
 
 interface SectionCardProps {
@@ -18,6 +23,7 @@ interface SectionCardProps {
   isFirst: boolean;
   isLast: boolean;
   onChange: (patch: Partial<CeremonySection>) => void;
+  onDraft: (field: DraftField, instruction: string) => Promise<string>;
   onDuplicate: () => void;
   onMove: (direction: -1 | 1) => void;
   onPickReading: () => void;
@@ -33,6 +39,7 @@ export const SectionCard = ({
   isFirst,
   isLast,
   onChange,
+  onDraft,
   onDuplicate,
   onMove,
   onPickReading,
@@ -103,13 +110,22 @@ export const SectionCard = ({
       </div>
 
       <div className="ceremony-section__row">
-        <label className="ceremony-field ceremony-field--grow">
-          <span>Heading</span>
+        <div className="ceremony-field ceremony-field--grow">
+          <div className="ceremony-field__head">
+            <label htmlFor={`heading-${section.id}`}>Heading</label>
+            <AiAssist
+              fieldName="heading"
+              onChange={(title) => onChange({ title })}
+              onDraft={(instruction) => onDraft("title", instruction)}
+              value={section.title}
+            />
+          </div>
           <input
+            id={`heading-${section.id}`}
             onChange={(event) => onChange({ title: event.target.value })}
             value={section.title}
           />
-        </label>
+        </div>
         <label className="ceremony-field">
           <span>Spoken by</span>
           <input
@@ -147,8 +163,10 @@ export const SectionCard = ({
             </button>
           ) : null
         }
+        draftName="script"
         label="Script"
         onChange={(body) => onChange({ body })}
+        onDraft={(instruction) => onDraft("body", instruction)}
         placeholder="What is said out loud. Leave a blank line between paragraphs. Type @ to add a name or detail."
         showInsertButtons
         value={section.body}
@@ -156,9 +174,11 @@ export const SectionCard = ({
 
       <TokenField
         ceremony={ceremony}
+        draftName="cue"
         label="Cue (for the officiant, not read aloud)"
         minRows={2}
         onChange={(cue) => onChange({ cue })}
+        onDraft={(instruction) => onDraft("cue", instruction)}
         placeholder="Music starts, rings come forward, guests rise…"
         value={section.cue}
       />

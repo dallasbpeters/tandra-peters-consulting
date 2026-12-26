@@ -3,6 +3,7 @@ import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
 import {
+  draftCeremonyField,
   useCeremonyEditor,
   useCeremonyReadings,
 } from "../../../hooks/use-ceremony";
@@ -397,6 +398,14 @@ export const CeremonyEditor = ({
                   isLast={index === ceremony.sections.length - 1}
                   key={section.id}
                   onChange={(change) => patchSection(section.id, change)}
+                  onDraft={(field, instruction) =>
+                    draftCeremonyField(authHeader, {
+                      ceremony,
+                      field,
+                      instruction,
+                      sectionId: section.id,
+                    })
+                  }
                   onDuplicate={() =>
                     patchSections((sections) => {
                       const next = [...sections];

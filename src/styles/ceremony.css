@@ -138,6 +138,98 @@
   outline-offset: 2px;
 }
 
+/* Field label row with the "Write with AI" button on the right. The AI form
+   (display: contents) wraps onto its own full-width line below. */
+.ceremony-field__head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  align-items: center;
+  justify-content: space-between;
+  min-height: calc(var(--ceremony-unit) * 7); /* 28px */
+}
+
+.ceremony-ai {
+  display: contents;
+}
+
+.ceremony-ai__actions {
+  display: flex;
+  gap: var(--theme-spacing-xs);
+}
+
+.ceremony-ai__button {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  min-height: calc(var(--ceremony-unit) * 7); /* 28px */
+  padding: 0 var(--theme-spacing-sm);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--theme-palette-everglade-800);
+  cursor: pointer;
+  background: var(--theme-palette-everglade-50);
+  border: 1px solid var(--theme-palette-everglade-200);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-ai__button:hover {
+  background: var(--theme-palette-everglade-100);
+}
+
+.ceremony-ai__button:focus-visible {
+  outline: 2px solid var(--theme-palette-accent-800);
+  outline-offset: 2px;
+}
+
+.ceremony-ai__form {
+  display: grid;
+  flex-basis: 100%;
+  gap: var(--theme-spacing-sm);
+  padding: var(--theme-spacing-md);
+  background: var(--theme-palette-everglade-50);
+  border: 1px solid var(--theme-palette-everglade-200);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-ai__note {
+  display: grid;
+  gap: var(--theme-spacing-xs);
+}
+
+.ceremony-ai__note em {
+  font-weight: 400;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-ai__note input {
+  width: 100%;
+  min-height: var(--ceremony-control);
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  font: inherit;
+  font-size: 1rem;
+  font-weight: 400;
+  color: var(--ceremony-ink);
+  background: var(--theme-color-white);
+  border: 1px solid var(--ceremony-line);
+  border-bottom-color: var(--theme-palette-paper-400);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-ai__form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm);
+}
+
+.ceremony-ai__hint {
+  margin: 0;
+  font-size: 0.8125rem;
+  font-weight: 400;
+  color: var(--ceremony-muted);
+}
+
 /* Script and cue boxes: {{placeholder}} chips are drawn in a mirror layer
    behind a see-through textarea. Both layers must share font, padding and
    border width so the chips line up with the text. */
@@ -1135,7 +1227,8 @@
 
 @media (pointer: coarse) {
   .ceremony-section__tools button,
-  .ceremony-section__tokens button {
+  .ceremony-section__tokens button,
+  .ceremony-ai__button {
     min-width: var(--ceremony-control);
     min-height: var(--ceremony-control);
   }

@@ -10,6 +10,7 @@ import {
 
 import type { Ceremony } from "../../../lib/ceremony";
 import { PLACEHOLDERS, splitPlaceholders } from "../../../lib/ceremony";
+import { AiAssist } from "./ai-assist";
 
 /** `@` at the start or after a space/bracket, then the word typed so far. */
 const MENTION_PATTERN = /(?:^|[\s([{"'“‘])@(\w*)$/u;
@@ -30,12 +31,16 @@ interface Mention {
 interface TokenFieldProps {
   ceremony: Ceremony;
   describedBy?: string;
+  /** Short name for AI button text, such as "script" or "cue". */
+  draftName?: string;
   label: string;
   onChange: (value: string) => void;
   placeholder?: string;
   /** Extra controls for the row of insert buttons under the field. */
   extraTools?: ReactNode;
   minRows?: number;
+  /** Turns on "Write with AI" for this field. */
+  onDraft?: (instruction: string) => Promise<string>;
   showInsertButtons?: boolean;
   value: string;
 }
@@ -72,10 +77,12 @@ const matchOptions = (query: string): PlaceholderOption[] => {
 export const TokenField = ({
   ceremony,
   describedBy,
+  draftName,
   extraTools,
   label,
   minRows = 3,
   onChange,
+  onDraft,
   placeholder,
   showInsertButtons = false,
   value,
@@ -261,9 +268,17 @@ export const TokenField = ({
 
   return (
     <div className="ceremony-field">
-      <label htmlFor={`${baseId}-input`}>
-        <span>{label}</span>
-      </label>
+      <div className="ceremony-field__head">
+        <label htmlFor={`${baseId}-input`}>{label}</label>
+        {onDraft ? (
+          <AiAssist
+            fieldName={draftName ?? label.toLowerCase()}
+            onChange={onChange}
+            onDraft={onDraft}
+            value={value}
+          />
+        ) : null}
+      </div>
       <div className="ceremony-tokenfield">
         <div aria-hidden className="ceremony-tokenfield__mirror">
           {mirrorContent}

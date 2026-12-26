@@ -86,11 +86,15 @@ export interface CeremonyReading {
 export interface CeremonyApiBody {
   ceremonies?: CeremonySummary[];
   ceremony?: Ceremony;
+  draft?: string;
   error?: string;
   ok: boolean;
   reading?: CeremonyReading;
   readings?: CeremonyReading[];
 }
+
+/** Section fields the AI can draft. */
+export type DraftField = "body" | "cue" | "title";
 
 export const STYLE_LABELS: Record<CeremonyStyle, string> = {
   custom: "Start blank",

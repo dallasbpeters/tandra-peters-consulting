@@ -5,6 +5,7 @@ import type {
   CeremonyApiBody,
   CeremonyReading,
   CeremonySummary,
+  DraftField,
 } from "../lib/ceremony";
 import type { AuthHeader } from "../lib/desk-types";
 
@@ -51,6 +52,26 @@ export const createCeremony = async (
     throw new Error("The server did not return the new ceremony.");
   }
   return body.ceremony;
+};
+
+/** Asks the AI for one field of one section, in Tandra's voice. */
+export const draftCeremonyField = async (
+  authHeader: AuthHeader,
+  payload: {
+    ceremony: Ceremony;
+    field: DraftField;
+    instruction: string;
+    sectionId: string;
+  }
+): Promise<string> => {
+  const body = await request(authHeader, "?resource=draft", {
+    body: payload,
+    method: "POST",
+  });
+  if (!body.draft) {
+    throw new Error("The AI did not return a draft.");
+  }
+  return body.draft;
 };
 
 export const deleteCeremony = async (

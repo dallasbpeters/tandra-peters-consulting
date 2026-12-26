@@ -11,9 +11,12 @@
  *   GET    /api/desk-ceremony?resource=readings  → { ok, readings }
  *   POST   /api/desk-ceremony?resource=readings  → { ok, reading }
  *   DELETE /api/desk-ceremony?resource=readings&id=… → { ok }
+ *   POST   /api/desk-ceremony?resource=draft  { ceremony, sectionId, field,
+ *          instruction? }                     → { ok, draft }  (AI, Tandra's voice)
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
+import { draftCeremonyField } from "./lib/ceremony-ai.js";
 import {
   handleCeremonyRequest,
   readCeremonyDatabaseUrl,
@@ -102,13 +105,27 @@ const ceremonyHandler = async (
     return;
   }
 
+  const resource = queryString(req.query.resource);
+  if (resource === "draft") {
+    if (method !== "POST") {
+      res.status(405).json({ error: "Use POST for drafts.", ok: false });
+      return;
+    }
+    const draft = await draftCeremonyField(parseBody(req), {
+      gatewayApiKey: process.env.AI_GATEWAY_API_KEY,
+      groqApiKey: process.env.GROQ_API_KEY,
+    });
+    res.status(draft.status).json(draft.body);
+    return;
+  }
+
   const result = await handleCeremonyRequest({
     body: method === "POST" ? parseBody(req) : {},
     createdBy,
     databaseUrl: readCeremonyDatabaseUrl(),
     id: queryString(req.query.id),
     method,
-    resource: queryString(req.query.resource),
+    resource,
   });
   res.status(result.status).json(result.body);
 };
