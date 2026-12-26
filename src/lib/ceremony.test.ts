@@ -9,6 +9,7 @@ import {
   moveItem,
   startOffsets,
   totalMinutes,
+  unfinishedNotes,
 } from "./ceremony";
 
 const details = {
@@ -103,5 +104,16 @@ describe(moveItem, () => {
   it("moves an item and ignores moves past the ends", () => {
     expect(moveItem(["a", "b", "c"], 0, 1)).toStrictEqual(["b", "a", "c"]);
     expect(moveItem(["a", "b"], 0, -1)).toStrictEqual(["a", "b"]);
+  });
+});
+
+describe(unfinishedNotes, () => {
+  it("names enabled sections that still hold bracket notes", () => {
+    const sections = [
+      createSection("custom", { body: "[Vows]", title: "Vows" }),
+      createSection("custom", { body: "[skip]", enabled: false, title: "Off" }),
+      createSection("custom", { body: "Done.", title: "Welcome" }),
+    ];
+    expect(unfinishedNotes(sections)).toStrictEqual(["Vows"]);
   });
 });

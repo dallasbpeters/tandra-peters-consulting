@@ -1,4 +1,4 @@
-import { ArrowLeft, Copy, Heart, Plus, Trash } from "iconoir-react";
+import { Copy, Plus, Trash } from "iconoir-react";
 import type { FormEvent } from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -19,6 +19,7 @@ import {
 } from "../../../lib/ceremony";
 import type { AuthHeader } from "../../../lib/desk-types";
 import { TransitionLink } from "../../transition-link";
+import { CeremonyCrumbs } from "./ceremony-crumbs";
 
 const STYLE_HINTS: Record<CeremonyStyle, string> = {
   custom: "Four basic sections to build from.",
@@ -116,15 +117,8 @@ export const CeremonyList = ({ authHeader }: { authHeader: AuthHeader }) => {
 
   return (
     <div className="ceremony-shell">
+      <CeremonyCrumbs onList />
       <header className="ceremony-hero">
-        <TransitionLink className="ceremony-back" to="/desk">
-          <ArrowLeft aria-hidden height={16} width={16} />
-          Desk
-        </TransitionLink>
-        <span className="desk-eyebrow">
-          <Heart aria-hidden height={18} width={18} />
-          Ceremony builder
-        </span>
         <h1>Write the ceremony. Print the script.</h1>
         <p>
           Start from a template, make every word your own, and print a

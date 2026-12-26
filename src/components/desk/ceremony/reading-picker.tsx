@@ -168,7 +168,23 @@ export const ReadingPicker = ({
           </li>
         ))}
         {visible.length === 0 ? (
-          <li className="ceremony-readings__empty">No readings match.</li>
+          <li className="ceremony-empty">
+            {readings.length === 0
+              ? "The library is empty. Add a reading below."
+              : "No readings match your search."}
+            {readings.length > 0 ? (
+              <button
+                className="ceremony-button"
+                onClick={() => {
+                  setSearch("");
+                  setFilter("all");
+                }}
+                type="button"
+              >
+                Clear search
+              </button>
+            ) : null}
+          </li>
         ) : null}
       </ul>
 

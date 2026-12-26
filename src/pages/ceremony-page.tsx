@@ -47,7 +47,11 @@ export const CeremonyPage = () => {
 
   return (
     <SitePageChrome>
-      <div className={layoutClass.containerWide}>
+      <div
+        className={
+          ceremonyId ? layoutClass.containerFull : layoutClass.containerWide
+        }
+      >
         {ceremonyId ? (
           <CeremonyEditor
             authHeader={authHeader}

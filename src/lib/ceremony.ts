@@ -430,6 +430,16 @@ export const missingPlaceholders = (
   return [...missing];
 };
 
+const BRACKET_NOTE_PATTERN = /\[[^\]\n]+\]/;
+
+/** Headings of enabled sections that still hold [bracket notes] to replace. */
+export const unfinishedNotes = (sections: CeremonySection[]): string[] =>
+  sections
+    .filter(
+      (section) => section.enabled && BRACKET_NOTE_PATTERN.test(section.body)
+    )
+    .map((section) => section.title);
+
 export const totalMinutes = (sections: CeremonySection[]): number =>
   sections.reduce(
     (sum, section) => (section.enabled ? sum + section.minutes : sum),

@@ -1,4 +1,4 @@
-import { ArrowLeft, Clock, Plus, Printer } from "iconoir-react";
+import { Clock, Plus, Printer } from "iconoir-react";
 import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -23,12 +23,13 @@ import {
   createSection,
   formatMinutes,
   missingPlaceholders,
+  unfinishedNotes,
   moveItem,
   newSectionId,
   totalMinutes,
 } from "../../../lib/ceremony";
 import type { AuthHeader } from "../../../lib/desk-types";
-import { TransitionLink } from "../../transition-link";
+import { CeremonyCrumbs } from "./ceremony-crumbs";
 import { CeremonyDocument } from "./ceremony-document";
 import { ReadingPicker } from "./reading-picker";
 import { SectionCard } from "./section-card";
@@ -155,28 +156,25 @@ const PrintControls = ({
   settings: CeremonyPrintSettings;
 }) => (
   <div className="ceremony-print-controls">
-    <div
-      aria-label="What to print"
-      className="ceremony-segmented"
-      role="radiogroup"
-    >
+    <fieldset aria-label="What to print" className="ceremony-tabs">
       {(
         [
           ["script", "Officiant script"],
           ["program", "Guest program"],
         ] as const
       ).map(([value, label]) => (
-        <button
-          aria-checked={settings.layout === value}
-          key={value}
-          onClick={() => onChange({ layout: value })}
-          role="radio"
-          type="button"
-        >
+        <label key={value}>
+          <input
+            checked={settings.layout === value}
+            name="ceremony-print-layout"
+            onChange={() => onChange({ layout: value })}
+            type="radio"
+            value={value}
+          />
           {label}
-        </button>
+        </label>
       ))}
-    </div>
+    </fieldset>
     {settings.layout === "script" ? (
       <div className="ceremony-print-controls__row">
         <label className="ceremony-field">
@@ -298,16 +296,14 @@ export const CeremonyEditor = ({
       isOver: minutes > ceremony.targetMinutes + OVER_TIME_TOLERANCE_MINUTES,
       minutes,
       missing: missingPlaceholders(ceremony.sections, ceremony),
+      notes: unfinishedNotes(ceremony.sections),
     };
   }, [ceremony]);
 
   if (loadError) {
     return (
       <div className="ceremony-shell">
-        <TransitionLink className="ceremony-back" to="/desk/ceremony">
-          <ArrowLeft aria-hidden height={16} width={16} />
-          All ceremonies
-        </TransitionLink>
+        <CeremonyCrumbs />
         <p className="ceremony-message is-error">{loadError}</p>
       </div>
     );
@@ -327,10 +323,7 @@ export const CeremonyEditor = ({
   return (
     <div className="ceremony-shell">
       <header className="ceremony-toolbar">
-        <TransitionLink className="ceremony-back" to="/desk/ceremony">
-          <ArrowLeft aria-hidden height={16} width={16} />
-          All ceremonies
-        </TransitionLink>
+        <CeremonyCrumbs />
         <h1>{coupleNames(ceremony) || ceremony.title}</h1>
         <span
           aria-live="polite"
@@ -374,6 +367,12 @@ export const CeremonyEditor = ({
               <p className="ceremony-message is-warn">
                 Fill in {stats.missing.map(placeholderLabel).join(", ")} in
                 Details so the script reads right.
+              </p>
+            ) : null}
+            {stats.notes.length > 0 ? (
+              <p className="ceremony-message is-warn">
+                Replace the [bracket notes] in {stats.notes.join(", ")} before
+                you print.
               </p>
             ) : null}
 
