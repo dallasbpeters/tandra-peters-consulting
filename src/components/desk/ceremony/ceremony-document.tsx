@@ -1,0 +1,162 @@
+import type { Ceremony, CeremonySection } from "../../../lib/ceremony";
+import {
+  coupleNames,
+  fillPlaceholders,
+  formatCeremonyDate,
+  formatMinutes,
+  startOffsets,
+  totalMinutes,
+} from "../../../lib/ceremony";
+
+const Paragraphs = ({ text }: { text: string }) => {
+  const blocks = text
+    .split(/\n{2,}/)
+    .map((block) => block.trim())
+    .filter(Boolean);
+  return (
+    <>
+      {blocks.map((block, index) => (
+        // Paragraph order is the identity here; text can repeat.
+        // oxlint-disable-next-line no-array-index-key
+        <p key={`${index}-${block.slice(0, 24)}`}>{block}</p>
+      ))}
+    </>
+  );
+};
+
+const ScriptSection = ({
+  ceremony,
+  offset,
+  section,
+}: {
+  ceremony: Ceremony;
+  offset: number | undefined;
+  section: CeremonySection;
+}) => {
+  const { showCues, showTimings } = ceremony.printSettings;
+  const fill = (text: string) => fillPlaceholders(text, ceremony);
+  const cue = fill(section.cue).trim();
+  const body = fill(section.body).trim();
+
+  return (
+    <section className="ceremony-doc__section">
+      <header className="ceremony-doc__section-head">
+        <h2>{fill(section.title)}</h2>
+        <span className="ceremony-doc__meta">
+          {section.speaker ? <span>{fill(section.speaker)}</span> : null}
+          {showTimings && offset !== undefined ? (
+            <span>
+              {formatMinutes(offset)} · {formatMinutes(section.minutes)}
+            </span>
+          ) : null}
+        </span>
+      </header>
+      {showCues && cue ? (
+        <p className="ceremony-doc__cue">
+          <strong>Cue:</strong> {cue}
+        </p>
+      ) : null}
+      {body ? (
+        <div className="ceremony-doc__body">
+          <Paragraphs text={body} />
+        </div>
+      ) : null}
+    </section>
+  );
+};
+
+const ScriptLayout = ({ ceremony }: { ceremony: Ceremony }) => {
+  const sections = ceremony.sections.filter((section) => section.enabled);
+  const offsets = startOffsets(ceremony.sections);
+  const names = coupleNames(ceremony);
+  const date = formatCeremonyDate(ceremony.ceremonyDate);
+  const details = [date, ceremony.ceremonyTime, ceremony.venue]
+    .map((item) => item.trim())
+    .filter(Boolean);
+
+  return (
+    <>
+      <header className="ceremony-doc__cover">
+        <span className="ceremony-doc__eyebrow">Ceremony script</span>
+        <h1>{names || ceremony.title}</h1>
+        {details.length > 0 ? <p>{details.join(" · ")}</p> : null}
+        {ceremony.officiant ? <p>Officiant: {ceremony.officiant}</p> : null}
+        {ceremony.printSettings.showTimings ? (
+          <p>Run time about {formatMinutes(totalMinutes(ceremony.sections))}</p>
+        ) : null}
+      </header>
+      {sections.map((section) => (
+        <ScriptSection
+          ceremony={ceremony}
+          key={section.id}
+          offset={offsets.get(section.id)}
+          section={section}
+        />
+      ))}
+      {ceremony.notes.trim() ? (
+        <section className="ceremony-doc__section ceremony-doc__notes">
+          <h2>Notes</h2>
+          <Paragraphs text={ceremony.notes} />
+        </section>
+      ) : null}
+    </>
+  );
+};
+
+/** Guest-facing order of service: names, date, and the running order. */
+/** Officiant-only sections that guests never see in the program. */
+const PROGRAM_HIDDEN_TYPES = new Set(["announcements"]);
+
+const ProgramLayout = ({ ceremony }: { ceremony: Ceremony }) => {
+  const sections = ceremony.sections.filter(
+    (section) => section.enabled && !PROGRAM_HIDDEN_TYPES.has(section.type)
+  );
+  const fill = (text: string) => fillPlaceholders(text, ceremony);
+  const date = formatCeremonyDate(ceremony.ceremonyDate);
+
+  return (
+    <div className="ceremony-doc__program">
+      <span className="ceremony-doc__eyebrow">The marriage of</span>
+      <h1>
+        {ceremony.partnerOne || "Partner one"}
+        <span className="ceremony-doc__amp">&amp;</span>
+        {ceremony.partnerTwo || "Partner two"}
+      </h1>
+      {date || ceremony.ceremonyTime ? (
+        <p>{[date, ceremony.ceremonyTime].filter(Boolean).join(" · ")}</p>
+      ) : null}
+      {ceremony.venue ? <p>{ceremony.venue}</p> : null}
+      <hr />
+      <h2>Order of Ceremony</h2>
+      <ol className="ceremony-doc__order">
+        {sections.map((section) => (
+          <li key={section.id}>
+            <span>{fill(section.title)}</span>
+            {section.speaker && section.type === "reading" ? (
+              <em>{fill(section.speaker)}</em>
+            ) : null}
+          </li>
+        ))}
+      </ol>
+      {ceremony.officiant ? (
+        <p className="ceremony-doc__officiant">
+          Officiated by {ceremony.officiant}
+        </p>
+      ) : null}
+    </div>
+  );
+};
+
+export const CeremonyDocument = ({ ceremony }: { ceremony: Ceremony }) => (
+  <article
+    className="ceremony-doc"
+    data-font-size={ceremony.printSettings.fontSize}
+    data-layout={ceremony.printSettings.layout}
+  >
+    {ceremony.printSettings.layout === "program" ? (
+      <ProgramLayout ceremony={ceremony} />
+    ) : (
+      <ScriptLayout ceremony={ceremony} />
+    )}
+  </article>
+);

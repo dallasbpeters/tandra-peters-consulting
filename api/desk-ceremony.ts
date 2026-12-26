@@ -1,0 +1,133 @@
+/**
+ * Vercel serverless: GET/POST/DELETE /api/desk-ceremony.
+ *
+ * Tandra's Desk ceremony builder, stored in Neon Postgres
+ * (CEREMONY_DATABASE_URL). Google-auth gated to the Desk allowlist.
+ *
+ *   GET    /api/desk-ceremony                    → { ok, ceremonies }
+ *   GET    /api/desk-ceremony?id=…               → { ok, ceremony }
+ *   POST   /api/desk-ceremony  { id?, ... }      → { ok, ceremony }
+ *   DELETE /api/desk-ceremony?id=…               → { ok }
+ *   GET    /api/desk-ceremony?resource=readings  → { ok, readings }
+ *   POST   /api/desk-ceremony?resource=readings  → { ok, reading }
+ *   DELETE /api/desk-ceremony?resource=readings&id=… → { ok }
+ */
+import type { VercelRequest, VercelResponse } from "@vercel/node";
+
+import {
+  handleCeremonyRequest,
+  readCeremonyDatabaseUrl,
+} from "./lib/desk-ceremony.js";
+import { isAllowedGoogleUser, parseGoogleIdToken } from "./lib/google-auth.js";
+
+const ALLOWED_METHODS = new Set(["GET", "POST", "DELETE"]);
+
+const parseBody = (req: VercelRequest): Record<string, unknown> => {
+  const raw = req.body;
+  if (typeof raw === "string") {
+    try {
+      return JSON.parse(raw) as Record<string, unknown>;
+    } catch {
+      return {};
+    }
+  }
+  if (raw && typeof raw === "object") {
+    return raw as Record<string, unknown>;
+  }
+  return {};
+};
+
+const queryString = (value: unknown): string | undefined =>
+  typeof value === "string" && value ? value : undefined;
+
+const parseAllowedOrigins = (): string[] =>
+  (process.env.ALLOWED_ORIGINS ?? "")
+    .split(",")
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
+const applyCors = (res: VercelResponse, origin: string | undefined): void => {
+  const allowed = parseAllowedOrigins();
+  if (allowed.length === 0) {
+    res.setHeader("Access-Control-Allow-Origin", origin ?? "*");
+    if (origin) {
+      res.setHeader("Vary", "Origin");
+    }
+    return;
+  }
+  if (origin && allowed.includes(origin)) {
+    res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
+  }
+};
+
+const authenticate = (req: VercelRequest): string | null => {
+  const header = req.headers.authorization;
+  if (!header?.startsWith("Bearer ")) {
+    return null;
+  }
+  const user = parseGoogleIdToken(header.slice("Bearer ".length).trim());
+  return user && isAllowedGoogleUser(user) ? user.email : null;
+};
+
+const ceremonyHandler = async (
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<void> => {
+  applyCors(res, req.headers.origin as string | undefined);
+
+  if (req.method === "OPTIONS") {
+    res.setHeader("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS");
+    res.setHeader(
+      "Access-Control-Allow-Headers",
+      "Content-Type, Authorization"
+    );
+    res.setHeader("Access-Control-Max-Age", "86400");
+    res.status(204).end();
+    return;
+  }
+
+  const method = req.method ?? "GET";
+  if (!ALLOWED_METHODS.has(method)) {
+    res.setHeader("Allow", "GET, POST, DELETE, OPTIONS");
+    res.status(405).json({ error: "Method not allowed", ok: false });
+    return;
+  }
+
+  const createdBy = authenticate(req);
+  if (!createdBy) {
+    res
+      .status(401)
+      .json({ error: "Missing authorized Google session.", ok: false });
+    return;
+  }
+
+  const result = await handleCeremonyRequest({
+    body: method === "POST" ? parseBody(req) : {},
+    createdBy,
+    databaseUrl: readCeremonyDatabaseUrl(),
+    id: queryString(req.query.id),
+    method,
+    resource: queryString(req.query.resource),
+  });
+  res.status(result.status).json(result.body);
+};
+
+export default async function handler(
+  req: VercelRequest,
+  res: VercelResponse
+): Promise<void> {
+  try {
+    await ceremonyHandler(req, res);
+  } catch (error) {
+    console.error("[api/desk-ceremony]", error);
+    if (!res.headersSent) {
+      applyCors(res, req.headers.origin as string | undefined);
+      res.status(500).json({
+        error:
+          error instanceof Error ? error.message : "Unexpected ceremony error.",
+        ok: false,
+      });
+    }
+  }
+}
