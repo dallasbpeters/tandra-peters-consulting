@@ -1829,6 +1829,261 @@
   }
 }
 
+/* Phones, flat: like Canva, the content is the page. No card boxes, no
+   field borders; spacing and thin dividers do the grouping. */
+@media (max-width: 760px) {
+  /* The editor's own top bar replaces the site nav, like an app. */
+  .backend-theme:has(.ceremony-toolbar) .site-nav-vt {
+    display: none;
+  }
+
+  .site-page-main--backend:has(.ceremony-shell) {
+    padding-top: 0;
+  }
+
+  .site-page-main--backend:has(.ceremony-shell) .site-container {
+    padding-inline: var(--theme-spacing-lg);
+  }
+
+  /* Bar color: the page behind the editor. (--backend-page has no value
+     in dark mode, so name it here.) */
+  .ceremony-shell {
+    --ceremony-page: var(--theme-color-paper);
+  }
+
+  .backend-theme.dark .ceremony-shell {
+    --ceremony-page: var(--backend-surface);
+  }
+
+  .ceremony-shell {
+    --ceremony-bleed: calc(var(--theme-spacing-lg) * -1);
+    --ceremony-input: color-mix(in oklch, var(--ceremony-ink) 6%, transparent);
+    --ceremony-input-focus: color-mix(
+      in oklch,
+      var(--ceremony-ink) 9%,
+      transparent
+    );
+
+    padding-top: 0;
+  }
+
+  /* App bar: edge to edge, one hairline under it. */
+  .ceremony-toolbar {
+    top: 0;
+    min-height: calc(var(--ceremony-control) + env(safe-area-inset-top));
+    padding: env(safe-area-inset-top) var(--theme-spacing-xs) 0;
+    margin-inline: var(--ceremony-bleed);
+    background: var(--ceremony-page);
+    border: 0;
+    border-bottom: 1px solid var(--ceremony-line);
+    border-radius: 0;
+  }
+
+  .ceremony-toolbar h1 {
+    font-size: 0.9375rem;
+    font-weight: 600;
+  }
+
+  .ceremony-toolbar__print {
+    width: calc(var(--ceremony-unit) * 10); /* 40px */
+    min-height: calc(var(--ceremony-unit) * 10);
+    border-radius: 999px;
+  }
+
+  /* Cards dissolve into the page. */
+  .ceremony-card {
+    gap: var(--theme-spacing-md);
+    padding: var(--theme-spacing-md) 0 0;
+    margin-inline: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .ceremony-card h2,
+  .ceremony-card legend {
+    font-size: 1.125rem;
+  }
+
+  .ceremony-card legend {
+    padding: 0;
+  }
+
+  .ceremony-runtime {
+    background: var(--ceremony-input);
+  }
+
+  .ceremony-message.is-warn {
+    padding: var(--theme-spacing-sm) var(--theme-spacing-md);
+    font-size: 0.875rem;
+    border-radius: var(--theme-radius-medium);
+  }
+
+  /* Labels: small and quiet, so the words people typed lead. */
+  .ceremony-field > span:first-child,
+  .ceremony-field > label,
+  .ceremony-select::part(form-control-label) {
+    font-size: 0.75rem;
+    font-weight: 500;
+    color: var(--ceremony-muted);
+  }
+
+  /* Fields: soft fill, no border. */
+  .ceremony-field input,
+  .ceremony-field select,
+  .ceremony-field textarea,
+  .ceremony-section .ceremony-field input,
+  .ceremony-section .ceremony-field textarea,
+  .ceremony-field .ceremony-tokenfield textarea,
+  .ceremony-section .ceremony-field .ceremony-tokenfield textarea {
+    background: var(--ceremony-input);
+    border-color: transparent;
+    border-radius: var(--theme-radius-medium);
+  }
+
+  .ceremony-field .ceremony-tokenfield textarea,
+  .ceremony-section .ceremony-field .ceremony-tokenfield textarea {
+    background: transparent;
+  }
+
+  .ceremony-tokenfield__mirror {
+    background: var(--ceremony-input);
+    border-radius: var(--theme-radius-medium);
+  }
+
+  .ceremony-field input:focus,
+  .ceremony-field textarea:focus {
+    outline: 2px solid var(--ceremony-focus);
+    outline-offset: 0;
+  }
+
+  .ceremony-select::part(combobox),
+  .ceremony-section .ceremony-select::part(combobox),
+  .ceremony-dialog .ceremony-select::part(combobox) {
+    background: var(--ceremony-input);
+    border-color: transparent;
+    border-radius: var(--theme-radius-medium);
+  }
+
+  /* Section chips: filled pills, no outlines. */
+  .ceremony-strip {
+    top: calc(var(--ceremony-control) + env(safe-area-inset-top));
+    padding-block: var(--theme-spacing-sm);
+    margin-inline: var(--ceremony-bleed);
+    padding-inline: var(--theme-spacing-lg);
+    background: var(--ceremony-page);
+    backdrop-filter: blur(12px);
+  }
+
+  .ceremony-strip__chip {
+    min-height: calc(var(--ceremony-unit) * 8); /* 32px */
+    font-weight: 500;
+    background: var(--ceremony-input);
+    border: 0;
+  }
+
+  .ceremony-strip__index {
+    min-width: calc(var(--ceremony-unit) * 5); /* 20px */
+    height: calc(var(--ceremony-unit) * 5);
+    font-size: 0.625rem;
+  }
+
+  /* Sections: no box. A hairline between them. */
+  .ceremony-sections {
+    gap: 0;
+  }
+
+  .ceremony-section {
+    gap: var(--theme-spacing-md);
+    padding: var(--theme-spacing-lg) 0;
+    background: transparent;
+    border: 0;
+    border-top: 1px solid var(--ceremony-line);
+    border-radius: 0;
+  }
+
+  .ceremony-section:first-child {
+    border-top: 0;
+  }
+
+  .ceremony-section__index {
+    background: var(--ceremony-strong);
+    border-radius: 999px;
+  }
+
+  .ceremony-section__tools button {
+    color: var(--ceremony-muted);
+  }
+
+  /* Insert chips: small filled pills. */
+  .ceremony-section__tokens {
+    gap: var(--theme-spacing-xs);
+    margin-top: calc(var(--theme-spacing-xs) * -1);
+    margin-inline: var(--ceremony-bleed);
+    padding-inline: var(--theme-spacing-lg);
+  }
+
+  .ceremony-section__tokens button {
+    min-height: calc(var(--ceremony-unit) * 8); /* 32px */
+    padding: 0 var(--theme-spacing-md);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    color: var(--ceremony-ink);
+    background: var(--ceremony-input);
+    border: 0;
+    border-radius: 999px;
+  }
+
+  .ceremony-add {
+    padding-top: var(--theme-spacing-md);
+    border-top: 1px solid var(--ceremony-line);
+  }
+
+  .ceremony-add .ceremony-button {
+    background: var(--ceremony-input);
+    border-color: transparent;
+    border-radius: var(--theme-radius-medium);
+  }
+
+  /* Preview: a canvas. The page floats on a full-bleed backdrop. */
+  .ceremony-layout__preview {
+    gap: 0;
+    margin-inline: var(--ceremony-bleed);
+  }
+
+  .ceremony-print-controls {
+    padding: var(--theme-spacing-xs) var(--theme-spacing-lg)
+      var(--theme-spacing-sm);
+    margin-inline: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .ceremony-segments {
+    background: var(--ceremony-input);
+    border: 0;
+  }
+
+  .ceremony-paper {
+    padding: var(--theme-spacing-lg);
+    margin-inline: 0;
+    background: var(--ceremony-sunken-2);
+    border: 0;
+    border-radius: 0;
+  }
+
+  .ceremony-sheet {
+    box-shadow: 0 2px 12px
+      color-mix(in oklch, var(--ceremony-shadow-color) 25%, transparent);
+  }
+
+  /* Bottom bar sits on the page color, like the top bar. */
+  .ceremony-mobile-nav {
+    background: var(--ceremony-page);
+  }
+}
+
 @media (pointer: coarse) {
   .ceremony-section__tools button,
   .ceremony-section__tokens button,
