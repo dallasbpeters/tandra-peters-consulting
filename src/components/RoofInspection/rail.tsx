@@ -4,6 +4,8 @@ import { theme } from "../../theme";
 import { useCameraContext, useRoofInspection } from "./context";
 
 interface RailProps {
+  /** Heading element for the title. Use `"h1"` when the rail heads its own page. Defaults to `"h2"`. */
+  headingLevel?: "h1" | "h2";
   /** Small label above the headline, e.g. `"Tandra Peters · Roof Basics"`. */
   kicker?: string;
   /** One-sentence introduction shown beneath the title. */
@@ -31,7 +33,12 @@ const mutedText = theme.palette.everglade["700"];
  * CSS class (defined in `site-layout.css`), which is disabled on mobile
  * (`width ≤ 700px`) via a media query.
  */
-export const Rail: React.FC<RailProps> = ({ kicker, title, lede }) => {
+export const Rail: React.FC<RailProps> = ({
+  headingLevel: Heading = "h2",
+  kicker,
+  title,
+  lede,
+}) => {
   const { chapters, activeChapterId, setActiveChapterId } = useRoofInspection();
   const { setFocusChapterId } = useCameraContext();
 
@@ -127,7 +134,7 @@ export const Rail: React.FC<RailProps> = ({ kicker, title, lede }) => {
           </div>
         ) : null}
 
-        <h2 style={titleStyle}>{title}</h2>
+        <Heading style={titleStyle}>{title}</Heading>
         <p style={ledeStyle}>{lede}</p>
       </div>
 

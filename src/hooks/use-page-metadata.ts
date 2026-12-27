@@ -13,7 +13,7 @@ interface MetaConfig {
 const DEFAULT_TITLE =
   "Tandra Peters | Birdcreek Roofing Consultant | Austin, TX";
 const DEFAULT_DESCRIPTION =
-  "Birdcreek Roofing consultant in Austin for roof assessments, insurance claim advocacy, and project oversight — from consultation through installation.";
+  "Birdcreek Roofing consultant in Austin: roof assessments, insurance claim advocacy, and project oversight from consultation through Texas installation.";
 
 const ensureMeta = (
   selector: string,

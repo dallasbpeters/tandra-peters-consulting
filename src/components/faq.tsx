@@ -63,6 +63,7 @@ export const Faq: React.FC<FaqProps> = ({
   backgroundColor,
   sectionId = "faq",
   includeJsonLd = true,
+  headingLevel: Heading = "h2",
 }) => {
   const posthog = usePostHog();
 
@@ -135,7 +136,7 @@ export const Faq: React.FC<FaqProps> = ({
           >
             {tagline}
           </span>
-          <h2
+          <Heading
             id={`${sectionId}-heading`}
             style={{
               color: theme.colors.everglade,
@@ -148,7 +149,7 @@ export const Faq: React.FC<FaqProps> = ({
             }}
           >
             {title}
-          </h2>
+          </Heading>
           <div
             style={{
               marginBottom: theme.spacing.xxxxxxxxl,

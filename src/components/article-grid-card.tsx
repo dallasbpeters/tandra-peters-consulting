@@ -34,6 +34,10 @@ const mainCardStyle: CSSProperties = {
 export interface ArticleGridCardProps {
   /** Zero-based; displayed as 01, 02, … on the card */
   cardIndex: number;
+  /** Load the cover eagerly with high priority (first card above the fold on /articles). */
+  eagerImage?: boolean;
+  /** Title heading level. `"h2"` when cards sit directly under the page H1 (/articles). Defaults to `"h3"`. */
+  headingLevel?: "h2" | "h3";
   layout?: "featured" | "standard";
   post: PostListItem;
 }
@@ -41,6 +45,8 @@ export interface ArticleGridCardProps {
 export const ArticleGridCard = ({
   post,
   cardIndex,
+  eagerImage = false,
+  headingLevel: Heading = "h3",
   layout = "standard",
 }: ArticleGridCardProps) => {
   const posthog = usePostHog();
@@ -55,7 +61,6 @@ export const ArticleGridCard = ({
 
   return (
     <TransitionLink
-      aria-label={`Read article: ${post.title}`}
       onClick={() =>
         posthog?.capture("article_card_clicked", {
           article_category: post.category,
@@ -90,7 +95,8 @@ export const ArticleGridCard = ({
           <img
             alt=""
             decoding="async"
-            loading="lazy"
+            fetchPriority={eagerImage ? "high" : undefined}
+            loading={eagerImage ? "eager" : "lazy"}
             src={imgSrc}
             style={{
               height: "100%",
@@ -125,7 +131,7 @@ export const ArticleGridCard = ({
           >
             {postCategoryLabel(post.category)}
           </span>
-          <h3
+          <Heading
             style={{
               color: theme.colors.white,
               fontFamily: theme.fonts.headline,
@@ -137,7 +143,7 @@ export const ArticleGridCard = ({
             }}
           >
             {post.title}
-          </h3>
+          </Heading>
           {post.excerpt ? (
             <p
               style={{

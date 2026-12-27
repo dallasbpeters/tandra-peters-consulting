@@ -407,7 +407,8 @@ export const Services: React.FC<ServicesProps> = ({
               </h3>
               <div
                 style={{
-                  color: mix(theme.colors.everglade, 60),
+                  // 60% measured 4.18:1 on gold-100; 80% clears WCAG AA (4.5:1).
+                  color: mix(theme.colors.everglade, 80),
                   fontSize: "1.1rem",
                   fontWeight: 500,
                   lineHeight: 1.6,

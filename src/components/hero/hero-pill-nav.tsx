@@ -2,9 +2,8 @@ import { useGSAP } from "@gsap/react";
 import { gsap } from "gsap";
 import type React from "react";
 import type { CSSProperties } from "react";
-import { useRef } from "react";
+import { lazy, Suspense, useRef } from "react";
 // Plugins registered once in main.tsx — do not re-register here.
-import { ChromaFlow, Dither, ImageTexture, Shader } from "shaders/react";
 
 import { useIsMobile } from "../../hooks/is-mobile";
 import { RichText } from "../../portableText/rich-text";
@@ -23,50 +22,12 @@ const STATS = [
 const optimized = (url: string, w: number) =>
   isSanityCdnUrl(url) ? sanityImageUrl(url, { fit: "crop", q: 78, w }) : url;
 
-function ShaderEffect({ src, style }: { src: string; style: CSSProperties }) {
-  return (
-    <Shader className="sky" style={style}>
-      <ChromaFlow
-        baseColor="#ffffff"
-        downColor="#ffffff"
-        id="idmostv5d9xi2rmvn45"
-        intensity={0.6}
-        leftColor="#ffffff"
-        momentum={60}
-        radius={2.9}
-        rightColor="#ffffff"
-        upColor="#ffffff"
-        visible={false}
-      />
-
-      <ImageTexture id="heroPillImage" url={src} />
-
-      {/* Explicit ids: React useId() fallback yields `__` GLSL names that fail on Safari. */}
-      <Dither
-        colorA="#2e73b3"
-        colorB="#c3d5e3"
-        id="heroPillDither"
-        pattern="bayer8"
-        pixelSize={2}
-        threshold={{
-          channel: "alpha",
-
-          inputMax: 1,
-
-          inputMin: 0,
-
-          outputMax: 1,
-
-          outputMin: 0,
-
-          source: "idmostv5d9xi2rmvn45",
-
-          type: "map",
-        }}
-      />
-    </Shader>
-  );
-}
+/**
+ * The dithered sky runs on `shaders` (which bundles three.js, ~1 MB). Load it
+ * in its own chunk so the hero copy and layout paint without waiting for it.
+ * The fallback keeps the same box, so nothing shifts when the shader arrives.
+ */
+const ShaderEffect = lazy(async () => import("./hero-pill-sky-shader"));
 
 /**
  * Direction 6 — Two-layer parallax hero.
@@ -335,7 +296,13 @@ export const HeroPillNav: React.FC<HeroProps> = ({
             zIndex: 1,
           }}
         >
-          <ShaderEffect src={optimized(skyImage, 1280)} style={styles.sky} />
+          <Suspense
+            fallback={
+              <div aria-hidden="true" className="sky" style={styles.sky} />
+            }
+          >
+            <ShaderEffect src={optimized(skyImage, 1280)} style={styles.sky} />
+          </Suspense>
         </div>
       )}
       <div style={styles.overlay} />

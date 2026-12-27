@@ -21,6 +21,7 @@ import {
   formatRange,
   summarizeSelections,
 } from "../../lib/estimator";
+import { setInitialComboboxExpanded } from "../../lib/mapbox-autofill-a11y";
 import { layoutClass } from "../../styles/layout-classes";
 import { mix, theme } from "../../theme";
 import type { EstimatorPageContent } from "../../types";
@@ -202,11 +203,14 @@ const addressInputStyle: React.CSSProperties = {
 
 interface AddressInputProps {
   address: string;
+  /** True when wrapped in Mapbox AddressAutofill (the input becomes a combobox). */
+  autofill?: boolean;
   onAddressChange: (value: string) => void;
 }
 
 const AddressInput: React.FC<AddressInputProps> = ({
   address,
+  autofill = false,
   onAddressChange,
 }) => (
   <input
@@ -216,6 +220,7 @@ const AddressInput: React.FC<AddressInputProps> = ({
     name="property-address"
     onChange={(ev) => onAddressChange(ev.target.value)}
     placeholder="123 Main St, Austin, TX"
+    ref={autofill ? setInitialComboboxExpanded : undefined}
     style={addressInputStyle}
     type="text"
     value={address}
@@ -353,6 +358,7 @@ const IntroStep: React.FC<IntroStepProps> = ({
               >
                 <AddressInput
                   address={address}
+                  autofill
                   onAddressChange={onAddressChange}
                 />
               </AddressAutofill>
