@@ -104,6 +104,7 @@ export const InsuranceFaqsPage = () => {
     <SitePageChrome>
       <Faq
         backgroundColor="transparent"
+        headingLevel="h1"
         includeJsonLd={false}
         intro={claimsFaq.intro}
         items={claimsFaq.items}

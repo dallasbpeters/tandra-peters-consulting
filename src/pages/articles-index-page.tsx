@@ -12,6 +12,8 @@ import { typeStyles } from "../styles/site-typography";
 import { theme } from "../theme";
 
 const FALLBACK_PAGE_TITLE = "Articles";
+const FALLBACK_SEO_DESCRIPTION =
+  "I write plain-language guides on roof replacement, inspections, insurance claims, and Texas weather to help Austin homeowners decide with confidence.";
 const FALLBACK_INTRO =
   "Practical guides on roof replacement, inspections, insurance, and Texas weather—written from a consultant perspective aligned with Birdcreek Roofing’s homeowner-first process.";
 
@@ -27,7 +29,7 @@ export const ArticlesIndexPage = () => {
 
   const heading = page?.pageTitle?.trim() || FALLBACK_PAGE_TITLE;
   usePageMetadata({
-    description: page?.seoDescription?.trim() || FALLBACK_INTRO,
+    description: page?.seoDescription?.trim() || FALLBACK_SEO_DESCRIPTION,
     title:
       page?.seoTitle?.trim() ||
       (heading ? `${heading} | Tandra Peters` : "Articles | Tandra Peters"),

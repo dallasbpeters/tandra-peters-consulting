@@ -109,7 +109,7 @@ export const Home = () => {
   const seoDescription =
     typeof home?.seoDescription === "string" && home.seoDescription.trim()
       ? home.seoDescription
-      : "Birdcreek Roofing consultant in Austin for roof assessments, insurance claim advocacy, and project oversight—one team from consultation through Texas installation.";
+      : "Birdcreek Roofing consultant in Austin: roof assessments, insurance claim advocacy, and project oversight from consultation through Texas installation.";
 
   usePageMetadata({
     description: seoDescription,
