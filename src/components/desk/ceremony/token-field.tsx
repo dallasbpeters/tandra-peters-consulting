@@ -268,18 +268,10 @@ export const TokenField = ({
 
   return (
     <div className="ceremony-field">
-      <div className="ceremony-field__head">
-        <label htmlFor={`${baseId}-input`}>{label}</label>
-        {onDraft ? (
-          <AiAssist
-            fieldName={draftName ?? label.toLowerCase()}
-            onChange={onChange}
-            onDraft={onDraft}
-            value={value}
-          />
-        ) : null}
-      </div>
-      <div className="ceremony-tokenfield">
+      <label htmlFor={`${baseId}-input`}>{label}</label>
+      <div
+        className={`ceremony-tokenfield ceremony-field__control${onDraft ? " has-ai" : ""}`}
+      >
         <div aria-hidden className="ceremony-tokenfield__mirror">
           {mirrorContent}
           {/* Keeps a trailing newline the same height as in the textarea. */}
@@ -335,6 +327,14 @@ export const TokenField = ({
               </div>
             ))}
           </div>
+        ) : null}
+        {onDraft ? (
+          <AiAssist
+            fieldName={draftName ?? label.toLowerCase()}
+            onChange={onChange}
+            onDraft={onDraft}
+            value={value}
+          />
         ) : null}
       </div>
       {statusSummary ? (

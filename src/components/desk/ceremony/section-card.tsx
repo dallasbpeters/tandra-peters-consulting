@@ -111,8 +111,13 @@ export const SectionCard = ({
 
       <div className="ceremony-section__row">
         <div className="ceremony-field ceremony-field--grow">
-          <div className="ceremony-field__head">
-            <label htmlFor={`heading-${section.id}`}>Heading</label>
+          <label htmlFor={`heading-${section.id}`}>Heading</label>
+          <div className="ceremony-field__control has-ai">
+            <input
+              id={`heading-${section.id}`}
+              onChange={(event) => onChange({ title: event.target.value })}
+              value={section.title}
+            />
             <AiAssist
               fieldName="heading"
               onChange={(title) => onChange({ title })}
@@ -120,11 +125,6 @@ export const SectionCard = ({
               value={section.title}
             />
           </div>
-          <input
-            id={`heading-${section.id}`}
-            onChange={(event) => onChange({ title: event.target.value })}
-            value={section.title}
-          />
         </div>
         <label className="ceremony-field">
           <span>Spoken by</span>

@@ -12,8 +12,9 @@ interface AiAssistProps {
 }
 
 /**
- * "Write with AI" for one field. Opens a small form for an optional note,
- * replaces the field with the draft, and offers Undo until the next edit.
+ * A sparkle button that sits in the bottom corner of a field. It opens a
+ * small form for an optional note, replaces the field with the draft, and
+ * offers Undo until the next edit. Put it inside a `.ceremony-field__control`.
  */
 export const AiAssist = ({
   fieldName,
@@ -65,26 +66,28 @@ export const AiAssist = ({
       <div className="ceremony-ai__actions">
         {canUndo ? (
           <button
+            aria-label={`Undo the AI ${fieldName}`}
             className="ceremony-ai__button"
             onClick={() => {
               onChange(undo.before);
               setUndo(null);
             }}
+            title="Undo AI"
             type="button"
           >
-            <Undo aria-hidden height={14} width={14} />
-            Undo AI
+            <Undo aria-hidden height={16} width={16} />
           </button>
         ) : null}
         <button
           aria-controls={`${baseId}-form`}
           aria-expanded={isOpen}
-          className="ceremony-ai__button"
+          aria-label={`${verb} the ${fieldName} with AI`}
+          className={`ceremony-ai__button${isOpen ? " is-open" : ""}`}
           onClick={() => (isOpen ? setIsOpen(false) : open())}
+          title={`${verb} with AI`}
           type="button"
         >
-          <Sparks aria-hidden height={14} width={14} />
-          {verb} with AI
+          <Sparks aria-hidden height={16} width={16} />
         </button>
       </div>
       {isOpen ? (

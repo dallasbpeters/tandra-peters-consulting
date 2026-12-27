@@ -170,15 +170,16 @@
   outline-offset: 2px;
 }
 
-/* Field label row with the "Write with AI" button on the right. The AI form
-   (display: contents) wraps onto its own full-width line below. */
-.ceremony-field__head {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--theme-spacing-xs) var(--theme-spacing-sm);
-  align-items: center;
-  justify-content: space-between;
-  min-height: calc(var(--ceremony-unit) * 7); /* 28px */
+/* A field with the AI sparkle in its bottom-right corner. The text gets
+   room on the right so it never runs under the button. */
+.ceremony-field__control {
+  position: relative;
+}
+
+.ceremony-field__control.has-ai > input,
+.ceremony-field__control.has-ai > textarea,
+.ceremony-field__control.has-ai > .ceremony-tokenfield__mirror {
+  padding-inline-end: calc(var(--ceremony-unit) * 10); /* 40px */
 }
 
 .ceremony-ai {
@@ -186,28 +187,31 @@
 }
 
 .ceremony-ai__actions {
+  position: absolute;
+  inset-block-end: var(--theme-spacing-xs);
+  inset-inline-end: var(--theme-spacing-xs);
+  z-index: 1;
   display: flex;
-  gap: var(--theme-spacing-xs);
+  gap: 2px;
 }
 
 .ceremony-ai__button {
-  display: inline-flex;
-  gap: var(--theme-spacing-xs);
-  align-items: center;
-  min-height: calc(var(--ceremony-unit) * 7); /* 28px */
-  padding: 0 var(--theme-spacing-sm);
-  font: inherit;
-  font-size: 0.8125rem;
-  font-weight: 500;
-  color: var(--theme-palette-everglade-800);
+  display: inline-grid;
+  place-items: center;
+  width: calc(var(--ceremony-unit) * 7); /* 28px */
+  height: calc(var(--ceremony-unit) * 7);
+  padding: 0;
+  color: var(--ceremony-muted);
   cursor: pointer;
-  background: var(--theme-palette-everglade-50);
-  border: 1px solid var(--theme-palette-everglade-200);
+  background: transparent;
+  border: 0;
   border-radius: var(--theme-radius-small);
 }
 
-.ceremony-ai__button:hover {
-  background: var(--theme-palette-everglade-100);
+.ceremony-ai__button:hover,
+.ceremony-ai__button.is-open {
+  color: var(--theme-palette-everglade-800);
+  background: var(--theme-palette-paper-100);
 }
 
 .ceremony-ai__button:focus-visible {
@@ -215,14 +219,21 @@
   outline-offset: 2px;
 }
 
+/* The note form opens as a small popover under the field. */
 .ceremony-ai__form {
+  position: absolute;
+  inset-block-start: calc(100% + var(--theme-spacing-xs));
+  inset-inline-end: 0;
+  z-index: 6;
   display: grid;
-  flex-basis: 100%;
   gap: var(--theme-spacing-sm);
+  width: min(100%, 26rem);
+  min-width: min(20rem, 90vw);
   padding: var(--theme-spacing-md);
-  background: var(--theme-palette-everglade-50);
-  border: 1px solid var(--theme-palette-everglade-200);
+  background: var(--theme-color-white);
+  border: 1px solid var(--ceremony-line);
   border-radius: var(--theme-radius-small);
+  box-shadow: var(--theme-shadow-sm);
 }
 
 .ceremony-ai__note {
