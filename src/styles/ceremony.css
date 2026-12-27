@@ -123,6 +123,38 @@
   border-radius: var(--theme-radius-small);
 }
 
+/* Web Awesome selects, matched to the plain fields around them. */
+.ceremony-select {
+  min-width: 0;
+}
+
+.ceremony-select::part(display-input) {
+  text-overflow: ellipsis;
+}
+
+.ceremony-select::part(form-control-label) {
+  margin-bottom: var(--theme-spacing-xs);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ceremony-ink);
+}
+
+.ceremony-select::part(combobox) {
+  min-height: var(--ceremony-control);
+  padding-inline: var(--theme-spacing-sm);
+  font-size: 1rem;
+  color: var(--ceremony-ink);
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-bottom-color: var(--theme-palette-paper-400);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-section .ceremony-select::part(combobox),
+.ceremony-dialog .ceremony-select::part(combobox) {
+  background: var(--theme-color-white);
+}
+
 .ceremony-field textarea {
   line-height: 1.6;
   resize: vertical;
@@ -833,7 +865,7 @@
   display: flex;
   flex-wrap: wrap;
   gap: var(--theme-spacing-sm) var(--theme-spacing-md);
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
   padding: var(--theme-spacing-sm) var(--theme-spacing-md);
   background: var(--theme-color-white);
@@ -846,6 +878,63 @@
   flex-wrap: wrap;
   gap: var(--theme-spacing-md);
   align-items: center;
+}
+
+/* Button groups: text size (A A A) and show/hide toggles. */
+.ceremony-segments {
+  display: inline-flex;
+  padding: 2px;
+  background: var(--theme-color-paper-dim);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-segment {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  justify-content: center;
+  min-width: calc(var(--ceremony-unit) * 8); /* 32px */
+  min-height: calc(var(--ceremony-unit) * 8); /* 32px */
+  padding: 0 var(--theme-spacing-sm);
+  font: inherit;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  line-height: 1;
+  color: var(--ceremony-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: calc(var(--theme-radius-small) - 2px);
+}
+
+.ceremony-segment:hover {
+  color: var(--ceremony-ink);
+}
+
+.ceremony-segment[aria-pressed="true"] {
+  color: var(--ceremony-ink);
+  background: var(--theme-color-white);
+  box-shadow: 0 1px 2px
+    color-mix(in oklch, var(--ceremony-ink) 15%, transparent);
+}
+
+.ceremony-segment:focus-visible {
+  outline: 2px solid var(--theme-palette-accent-800);
+  outline-offset: 1px;
+}
+
+/* Each A is a step larger, so the group reads as small → large. */
+.ceremony-segment.is-size-regular {
+  font-size: 0.8125rem;
+}
+
+.ceremony-segment.is-size-large {
+  font-size: 1rem;
+}
+
+.ceremony-segment.is-size-xlarge {
+  font-size: 1.25rem;
 }
 
 .ceremony-tabs {

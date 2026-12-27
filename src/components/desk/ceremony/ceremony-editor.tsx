@@ -1,4 +1,6 @@
-import { Clock, Plus, Printer } from "iconoir-react";
+import WaOption from "@awesome.me/webawesome/dist/react/option/index.js";
+import WaSelect from "@awesome.me/webawesome/dist/react/select/index.js";
+import { Clock, Eye, EyeClosed, Plus, Printer } from "iconoir-react";
 import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -30,6 +32,7 @@ import {
   newSectionId,
   totalMinutes,
 } from "../../../lib/ceremony";
+import { waFieldValue } from "../../../lib/desk-format";
 import type { AuthHeader } from "../../../lib/desk-types";
 import { CeremonyCrumbs } from "./ceremony-crumbs";
 import { CeremonyDocument } from "./ceremony-document";
@@ -112,21 +115,20 @@ const DetailsForm = ({
         value={ceremony.officiant}
       />
     </label>
-    <label className="ceremony-field">
-      <span>Style</span>
-      <select
-        onChange={(event) =>
-          onChange({ style: event.target.value as CeremonyStyle })
-        }
-        value={ceremony.style}
-      >
-        {STYLES.map((style) => (
-          <option key={style} value={style}>
-            {STYLE_LABELS[style]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <WaSelect
+      className="ceremony-select"
+      label="Style"
+      onChange={(event) =>
+        onChange({ style: waFieldValue(event) as CeremonyStyle })
+      }
+      value={ceremony.style}
+    >
+      {STYLES.map((style) => (
+        <WaOption key={style} value={style}>
+          {STYLE_LABELS[style]}
+        </WaOption>
+      ))}
+    </WaSelect>
     <label className="ceremony-field">
       <span>Target length (minutes)</span>
       <input
@@ -149,13 +151,43 @@ const DetailsForm = ({
   </fieldset>
 );
 
+const TEXT_SIZES = [
+  { label: "Regular text", value: "regular" },
+  { label: "Large text", value: "large" },
+  { label: "Extra large text", value: "xlarge" },
+] as const;
+
+const ShowToggle = ({
+  label,
+  onChange,
+  shown,
+}: {
+  label: string;
+  onChange: (shown: boolean) => void;
+  shown: boolean;
+}) => {
+  const Icon = shown ? Eye : EyeClosed;
+  return (
+    <button
+      aria-pressed={shown}
+      className="ceremony-segment"
+      onClick={() => onChange(!shown)}
+      title={
+        shown ? `Hide ${label.toLowerCase()}` : `Show ${label.toLowerCase()}`
+      }
+      type="button"
+    >
+      <Icon aria-hidden height={16} width={16} />
+      {label}
+    </button>
+  );
+};
+
 const PrintControls = ({
   onChange,
-  onPrint,
   settings,
 }: {
   onChange: (patch: Partial<CeremonyPrintSettings>) => void;
-  onPrint: () => void;
   settings: CeremonyPrintSettings;
 }) => (
   <div className="ceremony-print-controls">
@@ -180,50 +212,39 @@ const PrintControls = ({
     </fieldset>
     {settings.layout === "script" ? (
       <div className="ceremony-print-controls__row">
-        <label className="ceremony-field">
-          <span>Text size</span>
-          <select
-            onChange={(event) =>
-              onChange({
-                fontSize: event.target
-                  .value as CeremonyPrintSettings["fontSize"],
-              })
-            }
-            value={settings.fontSize}
-          >
-            <option value="regular">Regular</option>
-            <option value="large">Large</option>
-            <option value="xlarge">Extra large</option>
-          </select>
-        </label>
-        <label className="ceremony-check">
-          <input
-            checked={settings.showCues}
-            onChange={(event) => onChange({ showCues: event.target.checked })}
-            type="checkbox"
+        <div aria-label="Text size" className="ceremony-segments" role="group">
+          {TEXT_SIZES.map(({ label, value }) => (
+            <button
+              aria-label={label}
+              aria-pressed={settings.fontSize === value}
+              className={`ceremony-segment is-size-${value}`}
+              key={value}
+              onClick={() => onChange({ fontSize: value })}
+              title={label}
+              type="button"
+            >
+              A
+            </button>
+          ))}
+        </div>
+        <div
+          aria-label="Show on the page"
+          className="ceremony-segments"
+          role="group"
+        >
+          <ShowToggle
+            label="Cues"
+            onChange={(shown) => onChange({ showCues: shown })}
+            shown={settings.showCues}
           />
-          Show cues
-        </label>
-        <label className="ceremony-check">
-          <input
-            checked={settings.showTimings}
-            onChange={(event) =>
-              onChange({ showTimings: event.target.checked })
-            }
-            type="checkbox"
+          <ShowToggle
+            label="Timings"
+            onChange={(shown) => onChange({ showTimings: shown })}
+            shown={settings.showTimings}
           />
-          Show timings
-        </label>
+        </div>
       </div>
     ) : null}
-    <button
-      className="ceremony-button is-primary"
-      onClick={onPrint}
-      type="button"
-    >
-      <Printer aria-hidden height={18} width={18} />
-      Print
-    </button>
   </div>
 );
 
@@ -351,6 +372,14 @@ export const CeremonyEditor = ({
           />
           Final
         </label>
+        <button
+          className="ceremony-button is-primary"
+          onClick={print}
+          type="button"
+        >
+          <Printer aria-hidden height={18} width={18} />
+          Print
+        </button>
       </header>
 
       <div className="ceremony-layout">
@@ -464,19 +493,18 @@ export const CeremonyEditor = ({
             ) : null}
 
             <div className="ceremony-add">
-              <label className="ceremony-field">
-                <span>Add a section</span>
-                <select
-                  onChange={(event) => setNewSectionType(event.target.value)}
-                  value={newSectionType}
-                >
-                  {SECTION_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {SECTION_CATALOG[type]?.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <WaSelect
+                className="ceremony-select"
+                label="Add a section"
+                onChange={(event) => setNewSectionType(waFieldValue(event))}
+                value={newSectionType}
+              >
+                {SECTION_TYPES.map((type) => (
+                  <WaOption key={type} value={type}>
+                    {SECTION_CATALOG[type]?.label}
+                  </WaOption>
+                ))}
+              </WaSelect>
               <button
                 className="ceremony-button"
                 onClick={addSection}
@@ -494,7 +522,6 @@ export const CeremonyEditor = ({
             onChange={(change) =>
               patch({ printSettings: { ...ceremony.printSettings, ...change } })
             }
-            onPrint={print}
             settings={ceremony.printSettings}
           />
           <PaperPreview ceremony={ceremony} />
