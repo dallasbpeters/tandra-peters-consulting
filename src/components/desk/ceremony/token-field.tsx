@@ -1,6 +1,7 @@
 import type { ChangeEvent, KeyboardEvent, ReactNode } from "react";
 import {
   useCallback,
+  useEffect,
   useId,
   useLayoutEffect,
   useMemo,
@@ -74,6 +75,11 @@ const matchOptions = (query: string): PlaceholderOption[] => {
  * a menu of ceremony details. The chips live in a mirror layer under the
  * textarea, so typing, selection, undo and the caret stay native.
  */
+const fitToText = (textarea: HTMLTextAreaElement) => {
+  textarea.style.height = "auto";
+  textarea.style.height = `${textarea.scrollHeight}px`;
+};
+
 export const TokenField = ({
   ceremony,
   describedBy,
@@ -111,12 +117,28 @@ export const TokenField = ({
   // Grow with the text so the mirror never has to scroll.
   useLayoutEffect(() => {
     const textarea = textareaRef.current;
+    if (textarea) {
+      fitToText(textarea);
+    }
+  });
+
+  // Fit again when the width changes: a phone turning, or a hidden pane
+  // (where the box measures 0) coming back into view.
+  useEffect(() => {
+    const textarea = textareaRef.current;
     if (!textarea) {
       return;
     }
-    textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight}px`;
-  });
+    let lastWidth = textarea.clientWidth;
+    const observer = new ResizeObserver(() => {
+      if (textarea.clientWidth !== lastWidth) {
+        lastWidth = textarea.clientWidth;
+        fitToText(textarea);
+      }
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, []);
 
   // Put the caret after text we inserted, once React has the new value.
   useLayoutEffect(() => {

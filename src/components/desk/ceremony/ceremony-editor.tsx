@@ -1,6 +1,16 @@
 import WaOption from "@awesome.me/webawesome/dist/react/option/index.js";
 import WaSelect from "@awesome.me/webawesome/dist/react/select/index.js";
-import { Clock, Eye, EyeClosed, Plus, Printer } from "iconoir-react";
+import {
+  Clock,
+  EditPencil,
+  Eye,
+  EyeClosed,
+  List,
+  NavArrowLeft,
+  Page,
+  Plus,
+  Printer,
+} from "iconoir-react";
 import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -34,6 +44,7 @@ import {
 } from "../../../lib/ceremony";
 import { waFieldValue } from "../../../lib/desk-format";
 import type { AuthHeader } from "../../../lib/desk-types";
+import { TransitionLink } from "../../transition-link";
 import { CeremonyCrumbs } from "./ceremony-crumbs";
 import { CeremonyDocument } from "./ceremony-document";
 import { PaperPreview } from "./paper-preview";
@@ -50,6 +61,75 @@ const SAVE_LABELS: Record<SaveState, string> = {
 const STYLES = Object.keys(STYLE_LABELS) as CeremonyStyle[];
 
 const OVER_TIME_TOLERANCE_MINUTES = 2;
+
+/** On phones the editor shows one pane at a time, picked in the bottom bar. */
+type MobilePane = "details" | "sections" | "preview";
+
+const MOBILE_PANES = [
+  { icon: EditPencil, label: "Details", value: "details" },
+  { icon: List, label: "Sections", value: "sections" },
+  { icon: Page, label: "Preview", value: "preview" },
+] as const satisfies readonly {
+  icon: typeof Page;
+  label: string;
+  value: MobilePane;
+}[];
+
+const MobileNav = ({
+  onChange,
+  pane,
+  warnings,
+}: {
+  onChange: (pane: MobilePane) => void;
+  pane: MobilePane;
+  warnings: number;
+}) => (
+  <nav aria-label="Editor panes" className="ceremony-mobile-nav">
+    {MOBILE_PANES.map(({ icon: Icon, label, value }) => (
+      <button
+        aria-pressed={pane === value}
+        className="ceremony-mobile-nav__item"
+        key={value}
+        onClick={() => onChange(value)}
+        type="button"
+      >
+        <span className="ceremony-mobile-nav__icon">
+          <Icon aria-hidden height={22} width={22} />
+          {value === "sections" && warnings > 0 ? (
+            <span className="ceremony-mobile-nav__badge">
+              <span className="ceremony-visually-hidden">, </span>
+              {warnings}
+              <span className="ceremony-visually-hidden"> to fix</span>
+            </span>
+          ) : null}
+        </span>
+        {label}
+      </button>
+    ))}
+  </nav>
+);
+
+/** Swipeable chips, one per section, that jump to it. Phones only. */
+const SectionStrip = ({ sections }: { sections: CeremonySection[] }) => (
+  <nav aria-label="Jump to a section" className="ceremony-strip">
+    {sections.map((section, index) => (
+      <a
+        className={`ceremony-strip__chip${section.enabled ? "" : " is-skipped"}`}
+        href={`#section-${section.id}`}
+        key={section.id}
+        onClick={(event) => {
+          event.preventDefault();
+          document
+            .querySelector(`#section-${CSS.escape(section.id)}`)
+            ?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+      >
+        <span className="ceremony-strip__index">{index + 1}</span>
+        {section.title || "Untitled"}
+      </a>
+    ))}
+  </nav>
+);
 
 const DetailsForm = ({
   ceremony,
@@ -261,6 +341,12 @@ export const CeremonyEditor = ({
   const [pickerFor, setPickerFor] = useState<string | null>(null);
   const [newSectionType, setNewSectionType] = useState("reading");
   const [pendingDelete, setPendingDelete] = useState<string | null>(null);
+  const [mobilePane, setMobilePane] = useState<MobilePane>("sections");
+
+  const showPane = (pane: MobilePane) => {
+    setMobilePane(pane);
+    window.scrollTo({ top: 0 });
+  };
 
   const patch = useCallback(
     (change: Partial<Ceremony>) =>
@@ -348,6 +434,13 @@ export const CeremonyEditor = ({
   return (
     <div className="ceremony-shell">
       <header className="ceremony-toolbar">
+        <TransitionLink
+          aria-label="All ceremonies"
+          className="ceremony-toolbar__back"
+          to="/desk/ceremony"
+        >
+          <NavArrowLeft aria-hidden height={22} width={22} />
+        </TransitionLink>
         <CeremonyCrumbs />
         <h1>{coupleNames(ceremony) || ceremony.title}</h1>
         <span
@@ -373,20 +466,26 @@ export const CeremonyEditor = ({
           Final
         </label>
         <button
-          className="ceremony-button is-primary"
+          aria-label="Print"
+          className="ceremony-button is-primary ceremony-toolbar__print"
           onClick={print}
           type="button"
         >
           <Printer aria-hidden height={18} width={18} />
-          Print
+          <span>Print</span>
         </button>
       </header>
 
-      <div className="ceremony-layout">
+      <div className="ceremony-layout" data-pane={mobilePane}>
         <div className="ceremony-layout__edit">
-          <DetailsForm ceremony={ceremony} onChange={patch} />
+          <div className="ceremony-pane is-details">
+            <DetailsForm ceremony={ceremony} onChange={patch} />
+          </div>
 
-          <section className="ceremony-card" aria-labelledby="ceremony-order">
+          <section
+            className="ceremony-card ceremony-pane is-sections"
+            aria-labelledby="ceremony-order"
+          >
             <div className="ceremony-card__head">
               <h2 id="ceremony-order">Order of ceremony</h2>
               <span
@@ -417,6 +516,8 @@ export const CeremonyEditor = ({
                 you print.
               </p>
             ) : null}
+
+            <SectionStrip sections={ceremony.sections} />
 
             <ol className="ceremony-sections">
               {ceremony.sections.map((section, index) => (
@@ -517,7 +618,10 @@ export const CeremonyEditor = ({
           </section>
         </div>
 
-        <aside className="ceremony-layout__preview" aria-label="Print preview">
+        <aside
+          aria-label="Print preview"
+          className="ceremony-layout__preview ceremony-pane is-preview"
+        >
           <PrintControls
             onChange={(change) =>
               patch({ printSettings: { ...ceremony.printSettings, ...change } })
@@ -527,6 +631,14 @@ export const CeremonyEditor = ({
           <PaperPreview ceremony={ceremony} />
         </aside>
       </div>
+
+      <MobileNav
+        onChange={showPane}
+        pane={mobilePane}
+        warnings={
+          stats.missing.length + stats.unknown.length + stats.notes.length
+        }
+      />
 
       <ReadingPicker
         error={readingsApi.error}
