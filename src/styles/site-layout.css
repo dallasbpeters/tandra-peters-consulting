@@ -127,7 +127,10 @@
   display: grid;
   grid-template-rows: minmax(max-content, 1fr);
   place-content: center stretch;
-  min-height: 80vh;
+  /* A full viewport (was 80vh) keeps the footer below the fold while route
+     content loads, so it doesn't jump down when the data arrives (CLS). */
+  min-height: 100vh;
+  min-height: 100svh;
   padding-top: var(--site-padding-inline-start);
 }
 
@@ -136,7 +139,10 @@
 }
 
 .home-loading-hero {
-  min-height: 80vh;
+  /* Full viewport so the footer stays below the fold until the homepage
+     sections replace this placeholder (was 80vh; caused CLS). */
+  min-height: 100vh;
+  min-height: 100svh;
   background: var(--theme-palette-paper-100);
 }
 

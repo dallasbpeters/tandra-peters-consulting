@@ -1,13 +1,21 @@
 import { Facebook, Mail } from "iconoir-react";
 import type React from "react";
+import { lazy, Suspense, useRef } from "react";
 
+import { useNearViewport } from "../hooks/use-near-viewport";
 import { RichText } from "../portableText/rich-text";
 import { layoutClass } from "../styles/layout-classes";
 import { theme } from "../theme";
 import type { FooterProps } from "../types";
-import FooterBg from "./footer-bg";
 import { GoogleAuthFooterTrigger, GoogleAuthGate } from "./google-auth-gate";
 import { TransitionLink } from "./transition-link";
+
+/**
+ * The dithered footer background runs on `shaders` (three.js). Load it only
+ * when the footer nears the viewport so it stays off the first-load path; the
+ * footer's solid everglade background shows until then.
+ */
+const FooterBg = lazy(async () => import("./footer-bg"));
 
 export const Footer: React.FC<FooterProps> = ({
   logoText = "Tandra Peters",
@@ -40,6 +48,12 @@ export const Footer: React.FC<FooterProps> = ({
   copyrightText = "© 2026 Tandra Peters. All Rights Reserved.",
   partnerText = "Birdcreek Roofing",
 }) => {
+  const footerRef = useRef<HTMLElement>(null);
+  // Wait until the footer is actually on screen: while a page is loading its
+  // <main> is one viewport tall, so a generous rootMargin would still fetch
+  // three.js during first load.
+  const showBg = useNearViewport(footerRef, "0px 0px -48px 0px");
+
   const footerStyle: React.CSSProperties = {
     backgroundColor: theme.palette.everglade[900],
     color: theme.colors.white,
@@ -103,7 +117,7 @@ export const Footer: React.FC<FooterProps> = ({
   };
 
   return (
-    <footer className="footer" style={footerStyle}>
+    <footer className="footer" ref={footerRef} style={footerStyle}>
       <div className={`${layoutClass.containerWideGridFooter} md-grid-12`}>
         <style>{`
           @media (min-width: 768px) {
@@ -229,7 +243,11 @@ export const Footer: React.FC<FooterProps> = ({
         <p>{copyrightText}</p>
         <p>{partnerText}</p>
       </div>
-      <FooterBg style={footerBgStyle} />
+      {showBg ? (
+        <Suspense fallback={null}>
+          <FooterBg style={footerBgStyle} />
+        </Suspense>
+      ) : null}
     </footer>
   );
 };

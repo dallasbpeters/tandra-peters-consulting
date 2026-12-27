@@ -26,11 +26,21 @@ export const NavVariant: React.FC<NavVariantProps> = ({
 
   if (!variant) {
     if (!isResolved) {
+      // The live navs (control, dark-floating-pill) are position: fixed, so
+      // the placeholder must be too.
+      // An in-flow placeholder pushed the page down 4.5rem and then snapped
+      // back when the real nav mounted (CLS on every sub-page).
       return (
         <div
           aria-hidden
           className="site-nav-vt"
-          style={{ minHeight: "4.5rem", visibility: "hidden" }}
+          style={{
+            insetInline: 0,
+            minHeight: "4.5rem",
+            position: "fixed",
+            top: 0,
+            visibility: "hidden",
+          }}
         />
       );
     }

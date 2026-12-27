@@ -85,6 +85,7 @@ export const ArticlesIndexPage = () => {
               >
                 <ArticleGridCard
                   cardIndex={i}
+                  eagerImage={i === 0}
                   headingLevel="h2"
                   layout="standard"
                   post={p}

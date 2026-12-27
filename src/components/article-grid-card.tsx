@@ -34,6 +34,8 @@ const mainCardStyle: CSSProperties = {
 export interface ArticleGridCardProps {
   /** Zero-based; displayed as 01, 02, … on the card */
   cardIndex: number;
+  /** Load the cover eagerly with high priority (first card above the fold on /articles). */
+  eagerImage?: boolean;
   /** Title heading level. `"h2"` when cards sit directly under the page H1 (/articles). Defaults to `"h3"`. */
   headingLevel?: "h2" | "h3";
   layout?: "featured" | "standard";
@@ -43,6 +45,7 @@ export interface ArticleGridCardProps {
 export const ArticleGridCard = ({
   post,
   cardIndex,
+  eagerImage = false,
   headingLevel: Heading = "h3",
   layout = "standard",
 }: ArticleGridCardProps) => {
@@ -92,7 +95,8 @@ export const ArticleGridCard = ({
           <img
             alt=""
             decoding="async"
-            loading="lazy"
+            fetchPriority={eagerImage ? "high" : undefined}
+            loading={eagerImage ? "eager" : "lazy"}
             src={imgSrc}
             style={{
               height: "100%",
