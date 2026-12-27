@@ -17,6 +17,9 @@ const FALLBACK_SEO_DESCRIPTION =
 const FALLBACK_INTRO =
   "Practical guides on roof replacement, inspections, insurance, and Texas weather—written from a consultant perspective aligned with Birdcreek Roofing’s homeowner-first process.";
 
+/** Status copy on the paper background. `evergladeMuted` is only ~3.6:1 here; 800 clears WCAG AA. */
+const statusStyle: CSSProperties = { color: theme.palette.everglade["800"] };
+
 const gridStyle: CSSProperties = {
   display: "grid",
   gap: theme.spacing.lg,
@@ -47,19 +50,15 @@ export const ArticlesIndexPage = () => {
           />
         </div>
 
-        {loading ? (
-          <p style={{ color: theme.colors.evergladeMuted }}>
-            Loading articles…
-          </p>
-        ) : null}
+        {loading ? <p style={statusStyle}>Loading articles…</p> : null}
         {error ? (
-          <p style={{ color: theme.colors.evergladeMuted }}>
+          <p style={statusStyle}>
             Could not load articles. Please try again later.
           </p>
         ) : null}
 
         {!(loading || error) && posts.length === 0 ? (
-          <p style={{ color: theme.colors.evergladeMuted }}>
+          <p style={statusStyle}>
             No published articles to show. In Sanity Studio, open each post and
             click Publish (drafts are hidden on the public site). For local
             preview of drafts, add{" "}
@@ -84,7 +83,12 @@ export const ArticlesIndexPage = () => {
                   duration: 0.45,
                 }}
               >
-                <ArticleGridCard cardIndex={i} layout="standard" post={p} />
+                <ArticleGridCard
+                  cardIndex={i}
+                  headingLevel="h2"
+                  layout="standard"
+                  post={p}
+                />
               </motion.div>
             ))}
           </div>
