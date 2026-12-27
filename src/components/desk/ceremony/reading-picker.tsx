@@ -1,9 +1,12 @@
+import WaOption from "@awesome.me/webawesome/dist/react/option/index.js";
+import WaSelect from "@awesome.me/webawesome/dist/react/select/index.js";
 import { Trash } from "iconoir-react";
 import type { FormEvent } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import type { CeremonyReading, ReadingTradition } from "../../../lib/ceremony";
 import { TRADITION_LABELS } from "../../../lib/ceremony";
+import { waFieldValue } from "../../../lib/desk-format";
 
 interface ReadingPickerProps {
   error: string | null;
@@ -114,22 +117,21 @@ export const ReadingPicker = ({
             value={search}
           />
         </label>
-        <label className="ceremony-field">
-          <span>Tradition</span>
-          <select
-            onChange={(event) =>
-              setFilter(event.target.value as ReadingTradition | "all")
-            }
-            value={filter}
-          >
-            <option value="all">All</option>
-            {TRADITIONS.map((tradition) => (
-              <option key={tradition} value={tradition}>
-                {TRADITION_LABELS[tradition]}
-              </option>
-            ))}
-          </select>
-        </label>
+        <WaSelect
+          className="ceremony-select"
+          label="Tradition"
+          onChange={(event) =>
+            setFilter(waFieldValue(event) as ReadingTradition | "all")
+          }
+          value={filter}
+        >
+          <WaOption value="all">All</WaOption>
+          {TRADITIONS.map((tradition) => (
+            <WaOption key={tradition} value={tradition}>
+              {TRADITION_LABELS[tradition]}
+            </WaOption>
+          ))}
+        </WaSelect>
       </div>
 
       {error ? <p className="ceremony-message is-error">{error}</p> : null}
@@ -209,24 +211,23 @@ export const ReadingPicker = ({
               value={draft.author}
             />
           </label>
-          <label className="ceremony-field">
-            <span>Tradition</span>
-            <select
-              onChange={(event) =>
-                setDraft({
-                  ...draft,
-                  tradition: event.target.value as ReadingTradition,
-                })
-              }
-              value={draft.tradition}
-            >
-              {TRADITIONS.map((tradition) => (
-                <option key={tradition} value={tradition}>
-                  {TRADITION_LABELS[tradition]}
-                </option>
-              ))}
-            </select>
-          </label>
+          <WaSelect
+            className="ceremony-select"
+            label="Tradition"
+            onChange={(event) =>
+              setDraft({
+                ...draft,
+                tradition: waFieldValue(event) as ReadingTradition,
+              })
+            }
+            value={draft.tradition}
+          >
+            {TRADITIONS.map((tradition) => (
+              <WaOption key={tradition} value={tradition}>
+                {TRADITION_LABELS[tradition]}
+              </WaOption>
+            ))}
+          </WaSelect>
         </div>
         <label className="ceremony-field">
           <span>Text</span>

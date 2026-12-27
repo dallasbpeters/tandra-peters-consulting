@@ -123,6 +123,38 @@
   border-radius: var(--theme-radius-small);
 }
 
+/* Web Awesome selects, matched to the plain fields around them. */
+.ceremony-select {
+  min-width: 0;
+}
+
+.ceremony-select::part(display-input) {
+  text-overflow: ellipsis;
+}
+
+.ceremony-select::part(form-control-label) {
+  margin-bottom: var(--theme-spacing-xs);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--ceremony-ink);
+}
+
+.ceremony-select::part(combobox) {
+  min-height: var(--ceremony-control);
+  padding-inline: var(--theme-spacing-sm);
+  font-size: 1rem;
+  color: var(--ceremony-ink);
+  background: var(--theme-color-paper);
+  border: 1px solid var(--ceremony-line);
+  border-bottom-color: var(--theme-palette-paper-400);
+  border-radius: var(--theme-radius-small);
+}
+
+.ceremony-section .ceremony-select::part(combobox),
+.ceremony-dialog .ceremony-select::part(combobox) {
+  background: var(--theme-color-white);
+}
+
 .ceremony-field textarea {
   line-height: 1.6;
   resize: vertical;
