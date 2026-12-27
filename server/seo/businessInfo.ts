@@ -11,8 +11,55 @@ export const DEFAULT_SITE_URL = "https://www.tandra.me";
 
 const TRAILING_SLASH_RE = /\/$/;
 
-export const normalizeOrigin = (value?: string): string =>
-  (value?.trim() || DEFAULT_SITE_URL).replace(TRAILING_SLASH_RE, "");
+const LOOPBACK_HOSTNAMES = new Set([
+  "localhost",
+  "127.0.0.1",
+  "0.0.0.0",
+  "[::1]",
+  "::1",
+]);
+
+/**
+ * True when `value` is an absolute URL whose host is a loopback / dev address
+ * (localhost, 127.0.0.1, 0.0.0.0, [::1]) on any port. Such origins must never
+ * be baked into canonical links, OG tags, JSON-LD, or the sitemap.
+ */
+export const isLoopbackOrigin = (value?: string | null): boolean => {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return false;
+  }
+  try {
+    const { hostname } = new URL(trimmed);
+    return (
+      LOOPBACK_HOSTNAMES.has(hostname.toLowerCase()) ||
+      hostname.endsWith(".localhost")
+    );
+  } catch {
+    return false;
+  }
+};
+
+/**
+ * Public site origin without a trailing slash. Empty, unparsable, or loopback
+ * values fall back to {@link DEFAULT_SITE_URL} so a dev `VITE_SITE_URL`
+ * accidentally set in production can never ship.
+ */
+export const normalizeOrigin = (value?: string): string => {
+  const trimmed = value?.trim();
+  if (!trimmed || isLoopbackOrigin(trimmed)) {
+    return DEFAULT_SITE_URL;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") {
+      return DEFAULT_SITE_URL;
+    }
+  } catch {
+    return DEFAULT_SITE_URL;
+  }
+  return trimmed.replace(TRAILING_SLASH_RE, "");
+};
 
 export const BUSINESS = {
   city: "Austin",

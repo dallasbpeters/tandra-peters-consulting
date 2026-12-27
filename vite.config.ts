@@ -39,6 +39,7 @@ import { viteUnsplashApi } from "./plugins/vite-unsplash-api";
 import { viteWhiteboardDrawingApi } from "./plugins/vite-whiteboard-drawing-api";
 import { viteWhiteboardVoiceoverApi } from "./plugins/vite-whiteboard-voiceover-api";
 import { viteWorkflowSaveApi } from "./plugins/vite-workflow-save-api";
+import { isLoopbackOrigin } from "./server/seo/businessInfo";
 
 // oxlint-disable-next-line require-unicode-regexp
 const TRAILING_SLASH_RE = /\/$/;
@@ -53,10 +54,26 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   const defaultSiteUrl =
     mode === "development" ? "http://localhost:3001" : "https://www.tandra.me";
+  /**
+   * A loopback VITE_SITE_URL (localhost, 127.0.0.1, 0.0.0.0, [::1]) is only
+   * honoured in development. In any build it is ignored so canonical / OG /
+   * JSON-LD URLs can never point at a dev machine.
+   */
+  const envSiteUrl = env.VITE_SITE_URL?.trim() ?? "";
+  const ignoreEnvSiteUrl =
+    mode !== "development" && isLoopbackOrigin(envSiteUrl);
+  if (ignoreEnvSiteUrl) {
+    console.warn(
+      `[vite] Ignoring loopback VITE_SITE_URL "${envSiteUrl}" in ${mode} mode; using ${defaultSiteUrl}.`
+    );
+    // Also stop the client bundle (`import.meta.env.VITE_SITE_URL`) and
+    // post-build scripts that read process.env from seeing the bad value.
+    process.env.VITE_SITE_URL = defaultSiteUrl;
+  }
   /** Canonical site origin for OG/Twitter meta in `index.html` (`%SITE_URL%`). */
-  const siteUrl = (env.VITE_SITE_URL || defaultSiteUrl)
-    .trim()
-    .replace(TRAILING_SLASH_RE, "");
+  const siteUrl = (
+    ignoreEnvSiteUrl ? defaultSiteUrl : envSiteUrl || defaultSiteUrl
+  ).replace(TRAILING_SLASH_RE, "");
 
   /**
    * Origin only (e.g. https://www.tandra.me). Strips `/api/contact` if pasted by
