@@ -1,3 +1,5 @@
+import WaOption from "@awesome.me/webawesome/dist/react/option/index.js";
+import WaSelect from "@awesome.me/webawesome/dist/react/select/index.js";
 import { Clock, Eye, EyeClosed, Plus, Printer } from "iconoir-react";
 import { useCallback, useMemo, useState } from "react";
 import { createPortal } from "react-dom";
@@ -30,6 +32,7 @@ import {
   newSectionId,
   totalMinutes,
 } from "../../../lib/ceremony";
+import { waFieldValue } from "../../../lib/desk-format";
 import type { AuthHeader } from "../../../lib/desk-types";
 import { CeremonyCrumbs } from "./ceremony-crumbs";
 import { CeremonyDocument } from "./ceremony-document";
@@ -112,21 +115,20 @@ const DetailsForm = ({
         value={ceremony.officiant}
       />
     </label>
-    <label className="ceremony-field">
-      <span>Style</span>
-      <select
-        onChange={(event) =>
-          onChange({ style: event.target.value as CeremonyStyle })
-        }
-        value={ceremony.style}
-      >
-        {STYLES.map((style) => (
-          <option key={style} value={style}>
-            {STYLE_LABELS[style]}
-          </option>
-        ))}
-      </select>
-    </label>
+    <WaSelect
+      className="ceremony-select"
+      label="Style"
+      onChange={(event) =>
+        onChange({ style: waFieldValue(event) as CeremonyStyle })
+      }
+      value={ceremony.style}
+    >
+      {STYLES.map((style) => (
+        <WaOption key={style} value={style}>
+          {STYLE_LABELS[style]}
+        </WaOption>
+      ))}
+    </WaSelect>
     <label className="ceremony-field">
       <span>Target length (minutes)</span>
       <input
@@ -491,19 +493,18 @@ export const CeremonyEditor = ({
             ) : null}
 
             <div className="ceremony-add">
-              <label className="ceremony-field">
-                <span>Add a section</span>
-                <select
-                  onChange={(event) => setNewSectionType(event.target.value)}
-                  value={newSectionType}
-                >
-                  {SECTION_TYPES.map((type) => (
-                    <option key={type} value={type}>
-                      {SECTION_CATALOG[type]?.label}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <WaSelect
+                className="ceremony-select"
+                label="Add a section"
+                onChange={(event) => setNewSectionType(waFieldValue(event))}
+                value={newSectionType}
+              >
+                {SECTION_TYPES.map((type) => (
+                  <WaOption key={type} value={type}>
+                    {SECTION_CATALOG[type]?.label}
+                  </WaOption>
+                ))}
+              </WaSelect>
               <button
                 className="ceremony-button"
                 onClick={addSection}
