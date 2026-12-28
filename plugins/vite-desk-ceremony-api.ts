@@ -4,6 +4,12 @@ import type { Plugin } from "vite";
 
 import { draftCeremonyField } from "../api/lib/ceremony-ai.js";
 import {
+  authorizeCeremonyRoom,
+  deleteCeremonyRoom,
+  readLiveEnv,
+  syncCeremonyRoom,
+} from "../api/lib/ceremony-live.js";
+import {
   handleCeremonyRequest,
   readCeremonyDatabaseUrl,
 } from "../api/lib/desk-ceremony.js";
@@ -31,13 +37,15 @@ const parseJson = (buffer: Buffer): Record<string, unknown> => {
 };
 
 /** Dev only: any verified Google session (or none) may use the builder. */
-const devUserEmail = (req: IncomingMessage): string => {
+const devUser = (req: IncomingMessage): { email: string; name?: string } => {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ")
     ? header.slice("Bearer ".length).trim()
     : "";
-  return (token && parseGoogleIdToken(token)?.email) || "local-dev";
+  return (token && parseGoogleIdToken(token)) || { email: "local-dev" };
 };
+
+const devUserEmail = (req: IncomingMessage): string => devUser(req).email;
 
 const handle = async (
   req: IncomingMessage,
@@ -84,6 +92,35 @@ const handle = async (
     return;
   }
 
+  const resource = url.searchParams.get("resource");
+  const allEnv = { ...process.env, ...env };
+  if (resource === "live-auth") {
+    const auth = await authorizeCeremonyRoom({
+      databaseUrl: readCeremonyDatabaseUrl(allEnv),
+      env: readLiveEnv(allEnv),
+      room: parseJson(await readRequestBody(req)).room,
+      user: devUser(req),
+    });
+    if ("raw" in auth) {
+      res.statusCode = auth.status;
+      res.setHeader("Content-Type", "application/json");
+      res.end(auth.raw);
+    } else {
+      json(res, auth.status, auth.body);
+    }
+    return;
+  }
+  if (resource === "live-sync") {
+    const synced = await syncCeremonyRoom({
+      ceremonyId: url.searchParams.get("id") ?? undefined,
+      createdBy: devUserEmail(req),
+      databaseUrl: readCeremonyDatabaseUrl(allEnv),
+      env: readLiveEnv(allEnv),
+    });
+    json(res, synced.status, synced.body);
+    return;
+  }
+
   const result = await handleCeremonyRequest({
     body: method === "POST" ? parseJson(await readRequestBody(req)) : {},
     createdBy: devUserEmail(req),
@@ -92,6 +129,10 @@ const handle = async (
     method,
     resource: url.searchParams.get("resource") ?? undefined,
   });
+  const deletedId = url.searchParams.get("id");
+  if (method === "DELETE" && !resource && result.body.ok && deletedId) {
+    await deleteCeremonyRoom(readLiveEnv(allEnv), deletedId);
+  }
   json(res, result.status, result.body);
 };
 

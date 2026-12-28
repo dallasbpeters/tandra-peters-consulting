@@ -1,6 +1,7 @@
 interface GoogleAuthUser {
   email: string;
   hostedDomain?: string;
+  name?: string;
 }
 
 const normalize = (value: string): string => value.trim().toLowerCase();
@@ -36,6 +37,7 @@ export const parseGoogleIdToken = (token: string): GoogleAuthUser | null => {
   return {
     email,
     hostedDomain: typeof payload.hd === "string" ? payload.hd : undefined,
+    name: typeof payload.name === "string" ? payload.name : undefined,
   };
 };
 

@@ -3,8 +3,8 @@ import { useEffect, useMemo } from "react";
 import { useParams } from "react-router-dom";
 
 import { AuthPanel } from "../components/desk/auth-panel";
-import { CeremonyEditor } from "../components/desk/ceremony/ceremony-editor";
 import { CeremonyList } from "../components/desk/ceremony/ceremony-list";
+import { CeremonyLiveEditor } from "../components/desk/ceremony/live/live-editor";
 import { SitePageChrome } from "../components/site-page-chrome";
 import { useGoogleDashboardAuth } from "../context/dashboard-auth-context";
 import { usePageMetadata } from "../hooks/use-page-metadata";
@@ -13,6 +13,7 @@ import { layoutClass } from "../styles/layout-classes";
 
 import "../styles/desk.css";
 import "../styles/ceremony.css";
+import "../styles/ceremony-live.css";
 
 export const CeremonyPage = () => {
   const auth = useGoogleDashboardAuth();
@@ -53,7 +54,7 @@ export const CeremonyPage = () => {
         }
       >
         {ceremonyId ? (
-          <CeremonyEditor
+          <CeremonyLiveEditor
             authHeader={authHeader}
             ceremonyId={ceremonyId}
             key={ceremonyId}

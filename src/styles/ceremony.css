@@ -1829,6 +1829,112 @@
   }
 }
 
+/* Flat editor, every screen size: the words are the page. No card boxes
+   and no field borders; spacing and thin dividers do the grouping. */
+.ceremony-shell {
+  --ceremony-input: color-mix(in oklch, var(--ceremony-ink) 6%, transparent);
+}
+
+/* The editor gets more of the width; the preview scales to fit. */
+@media (width > 760px) {
+  .ceremony-layout {
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  }
+}
+
+.ceremony-layout__edit .ceremony-card {
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 0;
+}
+
+.ceremony-layout__edit .ceremony-card legend {
+  padding: 0;
+  margin-bottom: var(--theme-spacing-sm);
+}
+
+@media (width > 760px) {
+  .ceremony-layout__edit .ceremony-pane + .ceremony-pane {
+    padding-top: var(--theme-spacing-lg);
+    border-top: 1px solid var(--ceremony-line);
+  }
+}
+
+.ceremony-field > span:first-child,
+.ceremony-field > label,
+.ceremony-select::part(form-control-label) {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--ceremony-muted);
+}
+
+.ceremony-field input,
+.ceremony-field select,
+.ceremony-field textarea,
+.ceremony-section .ceremony-field input,
+.ceremony-section .ceremony-field textarea {
+  background: var(--ceremony-input);
+  border-color: transparent;
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-field .ceremony-tokenfield textarea,
+.ceremony-section .ceremony-field .ceremony-tokenfield textarea {
+  background: transparent;
+  border-color: transparent;
+}
+
+.ceremony-tokenfield__mirror {
+  background: var(--ceremony-input);
+  border-color: transparent;
+  border-radius: var(--theme-radius-medium);
+}
+
+.ceremony-select::part(combobox),
+.ceremony-section .ceremony-select::part(combobox) {
+  background: var(--ceremony-input);
+  border-color: transparent;
+  border-radius: var(--theme-radius-medium);
+}
+
+/* Plain text boxes grow with their text, like the script boxes do. */
+.ceremony-field > textarea {
+  field-sizing: content;
+  min-height: calc(var(--ceremony-unit) * 20); /* 80px */
+  resize: none;
+}
+
+.ceremony-sections {
+  gap: 0;
+}
+
+.ceremony-section {
+  padding: var(--theme-spacing-lg) 0;
+  background: transparent;
+  border: 0;
+  border-top: 1px solid var(--ceremony-line);
+  border-radius: 0;
+}
+
+.ceremony-section:first-child {
+  padding-top: var(--theme-spacing-sm);
+  border-top: 0;
+}
+
+.ceremony-section__tokens button {
+  font-weight: 500;
+  color: var(--ceremony-ink);
+  background: var(--ceremony-input);
+  border: 0;
+  border-radius: 999px;
+}
+
+.ceremony-add {
+  padding-top: var(--theme-spacing-md);
+  border-top: 1px solid var(--ceremony-line);
+}
+
 /* Phones, flat: like Canva, the content is the page. No card boxes, no
    field borders; spacing and thin dividers do the grouping. */
 @media (max-width: 760px) {
@@ -1879,7 +1985,34 @@
     border-radius: 0;
   }
 
+  /* A grid, not flex: the name column can shrink to nothing, so the
+     save state, Final and Print always fit. (Safari let the long name
+     push Print off the edge.) */
+  .ceremony-toolbar {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    column-gap: var(--theme-spacing-sm);
+    max-width: 100vw;
+    padding-inline-end: var(--theme-spacing-md);
+  }
+
+  /* "Saved" shrinks to its check mark; screen readers still hear the word. */
+  .ceremony-toolbar .ceremony-save.is-saved {
+    font-size: 0;
+  }
+
+  .ceremony-toolbar .ceremony-save.is-saved::before {
+    font-size: 0.875rem;
+    content: "✓";
+  }
+
+  .ceremony-toolbar:has(.ceremony-save.is-error) {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto;
+  }
+
   .ceremony-toolbar h1 {
+    width: 100%;
+    min-width: 0;
     font-size: 0.9375rem;
     font-weight: 600;
   }

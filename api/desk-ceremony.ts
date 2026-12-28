@@ -13,10 +13,19 @@
  *   DELETE /api/desk-ceremony?resource=readings&id=… → { ok }
  *   POST   /api/desk-ceremony?resource=draft  { ceremony, sectionId, field,
  *          instruction? }                     → { ok, draft }  (AI, Tandra's voice)
+ *   POST   /api/desk-ceremony?resource=live-auth  { room }  → Liveblocks token
+ *   POST   /api/desk-ceremony?resource=live-sync&id=…   → { ok, ceremony }
+ *          (saves the live Liveblocks document to Neon)
  */
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 
 import { draftCeremonyField } from "./lib/ceremony-ai.js";
+import {
+  authorizeCeremonyRoom,
+  deleteCeremonyRoom,
+  readLiveEnv,
+  syncCeremonyRoom,
+} from "./lib/ceremony-live.js";
 import {
   handleCeremonyRequest,
   readCeremonyDatabaseUrl,
@@ -64,13 +73,15 @@ const applyCors = (res: VercelResponse, origin: string | undefined): void => {
   }
 };
 
-const authenticate = (req: VercelRequest): string | null => {
+const authenticate = (
+  req: VercelRequest
+): { email: string; name?: string } | null => {
   const header = req.headers.authorization;
   if (!header?.startsWith("Bearer ")) {
     return null;
   }
   const user = parseGoogleIdToken(header.slice("Bearer ".length).trim());
-  return user && isAllowedGoogleUser(user) ? user.email : null;
+  return user && isAllowedGoogleUser(user) ? user : null;
 };
 
 const ceremonyHandler = async (
@@ -97,8 +108,9 @@ const ceremonyHandler = async (
     return;
   }
 
-  const createdBy = authenticate(req);
-  if (!createdBy) {
+  const user = authenticate(req);
+  const createdBy = user?.email;
+  if (!(user && createdBy)) {
     res
       .status(401)
       .json({ error: "Missing authorized Google session.", ok: false });
@@ -119,6 +131,36 @@ const ceremonyHandler = async (
     return;
   }
 
+  if (resource === "live-auth" || resource === "live-sync") {
+    if (method !== "POST") {
+      res.status(405).json({ error: "Use POST.", ok: false });
+      return;
+    }
+    if (resource === "live-auth") {
+      const auth = await authorizeCeremonyRoom({
+        databaseUrl: readCeremonyDatabaseUrl(),
+        env: readLiveEnv(),
+        room: parseBody(req).room,
+        user,
+      });
+      if ("raw" in auth) {
+        res.setHeader("Content-Type", "application/json");
+        res.status(auth.status).send(auth.raw);
+      } else {
+        res.status(auth.status).json(auth.body);
+      }
+      return;
+    }
+    const synced = await syncCeremonyRoom({
+      ceremonyId: queryString(req.query.id),
+      createdBy,
+      databaseUrl: readCeremonyDatabaseUrl(),
+      env: readLiveEnv(),
+    });
+    res.status(synced.status).json(synced.body);
+    return;
+  }
+
   const result = await handleCeremonyRequest({
     body: method === "POST" ? parseBody(req) : {},
     createdBy,
@@ -127,6 +169,10 @@ const ceremonyHandler = async (
     method,
     resource,
   });
+  const deletedId = queryString(req.query.id);
+  if (method === "DELETE" && !resource && result.body.ok && deletedId) {
+    await deleteCeremonyRoom(readLiveEnv(), deletedId);
+  }
   res.status(result.status).json(result.body);
 };
 
