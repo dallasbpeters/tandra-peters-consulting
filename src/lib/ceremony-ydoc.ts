@@ -25,8 +25,8 @@ import type {
   CeremonyPrintSettings,
   CeremonySection,
   CeremonyStyle,
-} from "./ceremony";
-import { DEFAULT_PRINT_SETTINGS } from "./ceremony";
+} from "./ceremony.js";
+import { DEFAULT_PRINT_SETTINGS } from "./ceremony.js";
 
 export const CEREMONY_DOC_SCHEMA = 1;
 const ROOM_PREFIX = "tandra-ceremony:";

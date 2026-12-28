@@ -14,14 +14,14 @@
 import { Liveblocks } from "@liveblocks/node";
 import * as Y from "yjs";
 
-import type { Ceremony } from "../../src/lib/ceremony";
 import {
   ceremonyIdFromRoom,
   ceremonyRoomId,
   isSeeded,
   readCeremonyFields,
   seedCeremonyUpdate,
-} from "../../src/lib/ceremony-ydoc";
+} from "../../src/lib/ceremony-ydoc.js";
+import type { Ceremony } from "../../src/lib/ceremony.js";
 import type { CeremonyResult } from "./desk-ceremony.js";
 import { getCeremony, saveCeremony } from "./desk-ceremony.js";
 
