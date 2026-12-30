@@ -41,6 +41,14 @@ import {
   startOffsets,
   totalMinutes,
 } from "../../../../lib/ceremony";
+import {
+  COLOR_SWATCHES,
+  DEFAULT_CUE_COLOR,
+  colorOrNone,
+  scriptBlocks,
+  splitHighlights,
+} from "../../../../lib/ceremony-text";
+import type { CeremonyColor } from "../../../../lib/ceremony-text";
 
 const SANS = "Hanken Grotesk";
 const SERIF = "IBM Plex Serif";
@@ -172,6 +180,36 @@ const fill = (text: string, ceremony: Ceremony): string =>
     })
     .join("");
 
+/** One paragraph with its highlights as marker color behind the words. */
+const MarkedText = ({
+  ceremony,
+  text,
+}: {
+  ceremony: Ceremony;
+  text: string;
+}) => (
+  <>
+    {splitHighlights(text).map((run, index) =>
+      run.highlight ? (
+        <Text
+          // oxlint-disable-next-line no-array-index-key
+          key={`${index}-${run.text.slice(0, 12)}`}
+          style={{ backgroundColor: COLOR_SWATCHES[run.highlight].tint }}
+        >
+          {fill(run.text, ceremony)}
+        </Text>
+      ) : (
+        fill(run.text, ceremony)
+      )
+    )}
+  </>
+);
+
+const cueStyle = (color: CeremonyColor, size: number) => [
+  styles.cue,
+  { borderLeftColor: COLOR_SWATCHES[color].ink, fontSize: size },
+];
+
 const paragraphs = (text: string): string[] =>
   text
     .split(/\n{2,}/)
@@ -236,6 +274,7 @@ const ScriptSection = ({
 }) => {
   const { showCues, showTimings } = ceremony.printSettings;
   const cue = section.cue.trim();
+  const sectionColor = colorOrNone(section.color);
   const speaker = section.speaker ? fill(section.speaker, ceremony) : "";
   const timing =
     showTimings && offset !== undefined
@@ -243,7 +282,19 @@ const ScriptSection = ({
       : "";
 
   return (
-    <View style={{ marginBottom: size * 2 }}>
+    <View
+      style={[
+        { marginBottom: size * 2 },
+        sectionColor
+          ? {
+              borderLeftColor: COLOR_SWATCHES[sectionColor].ink,
+              borderLeftWidth: 2,
+              marginLeft: -14,
+              paddingLeft: 12,
+            }
+          : {},
+      ]}
+    >
       {/* Keep a heading with a few lines of what follows. */}
       <View minPresenceAhead={size * 5} wrap={false}>
         <View style={styles.sectionHead}>
@@ -258,16 +309,30 @@ const ScriptSection = ({
         </Text>
       </View>
       {showCues && cue ? (
-        <Text style={[styles.cue, { fontSize: size * 0.78 }]}>
+        <Text
+          style={cueStyle(
+            colorOrNone(section.cueColor) || DEFAULT_CUE_COLOR,
+            size * 0.78
+          )}
+        >
           {fill(cue, ceremony)}
         </Text>
       ) : null}
-      {paragraphs(section.body).map((block, index) => (
-        // oxlint-disable-next-line no-array-index-key
-        <Text key={`${index}-${block.slice(0, 16)}`} style={styles.body}>
-          {fill(block, ceremony)}
-        </Text>
-      ))}
+      {scriptBlocks(section.body).map((block, index) => {
+        const key = `${index}-${block.text.slice(0, 16)}`;
+        if (block.kind === "cue") {
+          return showCues ? (
+            <Text key={key} style={cueStyle(block.color, size * 0.78)}>
+              <MarkedText ceremony={ceremony} text={block.text} />
+            </Text>
+          ) : null;
+        }
+        return (
+          <Text key={key} style={styles.body}>
+            <MarkedText ceremony={ceremony} text={block.text} />
+          </Text>
+        );
+      })}
     </View>
   );
 };

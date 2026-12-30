@@ -49,6 +49,56 @@ const docFrom = (update: Uint8Array): Y.Doc => {
 };
 
 describe("ceremony live document", () => {
+  it("round-trips highlights and colored cue lines", () => {
+    const text =
+      "Welcome, ==gold:{{partnerOne}}== and ==coral:everyone here==.\n\n>> Music starts.\n\n>> blue: Rings come ==gold:forward==.\n\nThe end.";
+    const doc = new Y.Doc();
+    const fragment = doc.getXmlFragment("t");
+    replaceFragmentText(fragment, text);
+    // A variable chip cannot hold a highlight; the text around it can.
+    expect(fragmentToText(fragment)).toBe(
+      "Welcome, {{partnerOne}} and ==coral:everyone here==.\n\n>> Music starts.\n\n>> blue: Rings come ==gold:forward==.\n\nThe end."
+    );
+    const [, cue, colored] = fragment.toArray() as Y.XmlElement[];
+    expect(cue?.nodeName).toBe("cue");
+    expect(cue?.getAttribute("color")).toBe("sage");
+    expect(colored?.getAttribute("color")).toBe("blue");
+  });
+
+  it("keeps section and cue colors through a seed", () => {
+    const base = ceremony();
+    const [first, ...rest] = base.sections;
+    if (!first) {
+      throw new Error("template has no sections");
+    }
+    const colored = { ...first, color: "purple", cueColor: "coral" };
+    const doc = docFrom(
+      seedCeremonyUpdate({ ...base, sections: [colored, ...rest] })
+    );
+    const [read] = readCeremonyFields(doc).sections;
+    expect(read?.color).toBe("purple");
+    expect(read?.cueColor).toBe("coral");
+  });
+
+  it("gives cue and highlight JSON to editors", () => {
+    expect(textToEditorJson(">> gold: ==blue:Stand==")).toStrictEqual({
+      content: [
+        {
+          attrs: { color: "gold" },
+          content: [
+            {
+              marks: [{ attrs: { color: "blue" }, type: "highlight" }],
+              text: "Stand",
+              type: "text",
+            },
+          ],
+          type: "cue",
+        },
+      ],
+      type: "doc",
+    });
+  });
+
   it("round-trips text with variables, paragraphs and line breaks", () => {
     const text =
       "Welcome, {{partnerOne}} and {{partnerTwo}}.\n\nRoses are red,\nviolets are blue.\n\n{{venue}}";
