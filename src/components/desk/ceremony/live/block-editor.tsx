@@ -9,11 +9,11 @@ import { Text } from "@tiptap/extension-text";
 import { Placeholder } from "@tiptap/extensions";
 import type { Editor } from "@tiptap/react";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type * as Y from "yjs";
 
-import { CEREMONY_COLORS, COLOR_LABELS } from "../../../../lib/ceremony-text";
+import { ColorMenu } from "./color-menu";
 import { CueNode, HighlightMark } from "./marks";
 import { VariableMenu, VariableNode } from "./variables";
 import type { VariableValues } from "./variables";
@@ -64,7 +64,7 @@ const BAR_GAP_PX = 8;
 /** Where the color bar sits: above the selection, or null when hidden. */
 const barPlace = (editor: Editor): BarPlace | null => {
   const { empty, from, to } = editor.state.selection;
-  if (empty || !editor.isFocused) {
+  if (empty) {
     return null;
   }
   const start = editor.view.coordsAtPos(from);
@@ -75,19 +75,34 @@ const barPlace = (editor: Editor): BarPlace | null => {
   };
 };
 
-/** Marker colors for the words picked in the script. */
+/** A highlight menu that floats above the words picked in the script. */
 const HighlightBar = ({ editor }: { editor: Editor }) => {
   const [place, setPlace] = useState<BarPlace | null>(null);
+  const barRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const update = () => setPlace(barPlace(editor));
-    const hide = () => setPlace(null);
+    // Focus inside the bar (its open menu) keeps the bar up.
+    const focusInBar = () =>
+      barRef.current?.contains(document.activeElement) ?? false;
+    const update = () => {
+      if (editor.isFocused || focusInBar()) {
+        setPlace(barPlace(editor));
+      }
+    };
+    const hide = () =>
+      requestAnimationFrame(() => {
+        if (!(editor.isFocused || focusInBar())) {
+          setPlace(null);
+        }
+      });
     editor.on("selectionUpdate", update);
     editor.on("focus", update);
     editor.on("blur", hide);
     globalThis.addEventListener("scroll", update, true);
+    globalThis.addEventListener("focusin", hide);
     return () => {
       globalThis.removeEventListener("scroll", update, true);
+      globalThis.removeEventListener("focusin", hide);
       editor.off("selectionUpdate", update);
       editor.off("focus", update);
       editor.off("blur", hide);
@@ -100,41 +115,26 @@ const HighlightBar = ({ editor }: { editor: Editor }) => {
   const active = editor.getAttributes("highlight").color as string | undefined;
   return createPortal(
     <div
-      aria-label="Highlight color"
+      aria-label="Highlight"
       className="live-highlight-bar"
-      // Pressing a color must not take the selection away from the text.
+      // Pressing the bar must not take the selection away from the text.
       onMouseDown={(event) => event.preventDefault()}
+      ref={barRef}
       role="toolbar"
       style={{ left: place.left, top: place.top }}
       tabIndex={-1}
     >
-      {CEREMONY_COLORS.map((color) => (
-        <button
-          aria-label={`Highlight ${COLOR_LABELS[color].toLowerCase()}`}
-          aria-pressed={active === color}
-          className="live-swatch"
-          data-color={color}
-          key={color}
-          onClick={() => {
-            editor.chain().focus().setHighlight(color).run();
-            setPlace(barPlace(editor));
-          }}
-          title={COLOR_LABELS[color]}
-          type="button"
-        />
-      ))}
-      <button
-        aria-label="Remove highlight"
-        className="live-highlight-bar__clear"
-        onClick={() => {
-          editor.chain().focus().unsetHighlight().run();
+      <ColorMenu
+        label="Highlight color (⌘⇧H toggles gold)"
+        noneLabel="No highlight"
+        onPick={(color) => {
+          const chain = editor.chain().focus();
+          (color ? chain.setHighlight(color) : chain.unsetHighlight()).run();
           setPlace(barPlace(editor));
         }}
-        title="Remove highlight (⌘⇧H toggles)"
-        type="button"
-      >
-        Clear
-      </button>
+        triggerText="Highlight"
+        value={active ?? ""}
+      />
     </div>,
     document.body
   );
