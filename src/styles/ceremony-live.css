@@ -595,18 +595,11 @@
 
 /* ---------- Color dots, highlight bar, cue lines ---------- */
 
-.live-swatches {
-  display: inline-flex;
-  gap: 4px;
-  align-items: center;
-}
-
-.live-swatch,
-.live-rail .live-swatch {
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  cursor: pointer;
+.live-swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
   background: var(--ceremony-tag, var(--ceremony-surface));
   border: 1.5px solid var(--ceremony-tag-ink, var(--ceremony-line-strong));
   border-radius: 50%;
@@ -621,50 +614,58 @@
   );
 }
 
-.live-swatch[aria-pressed="true"] {
-  box-shadow:
-    0 0 0 2px var(--ceremony-surface, #fff),
-    0 0 0 4px var(--ceremony-tag-ink, var(--ceremony-ink));
-}
-
-.live-swatch:focus-visible {
-  outline: 2px solid var(--ceremony-focus);
-  outline-offset: 3px;
-}
-
-.live-rail.is-picking {
-  z-index: 3;
-  display: flex;
-  gap: var(--theme-spacing-sm);
+/* A color picker as a dropdown (color-menu.tsx). */
+.live-color-menu__trigger {
+  display: inline-flex;
+  gap: 6px;
   align-items: center;
-  width: max-content;
-  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  padding: 4px 6px;
+  font: inherit;
   font-size: 0.8125rem;
-  background: var(--ceremony-surface);
-  border: 1px solid var(--ceremony-line);
-  border-radius: var(--theme-radius-medium);
-  box-shadow: 0 6px 20px
-    color-mix(in oklch, var(--ceremony-shadow-color) 18%, transparent);
+  font-style: normal;
+  color: var(--ceremony-ink, #1f211e);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-small);
+}
+
+.live-color-menu__trigger:hover,
+.live-color-menu[open] .live-color-menu__trigger {
+  background: var(--ceremony-hover, #f1efe8);
+  border-color: var(--ceremony-line, #d8d6cc);
+}
+
+.live-color-menu__trigger:focus-visible {
+  outline: 2px solid var(--ceremony-focus, #2f7d5b);
+  outline-offset: 2px;
+}
+
+.live-color-menu wa-dropdown-item {
+  font-size: 0.875rem;
+  font-style: normal;
+}
+
+.live-color-menu__picked {
+  display: inline-flex;
+  color: var(--ceremony-ink, #1f211e);
+}
+
+/* The rail and cue menus show on hover or focus, and stay while open. */
+.live-section:has(.live-color-menu[open]) > .live-rail {
   opacity: 1;
 }
 
-.live-rail.is-picking > .ceremony-button {
-  width: auto;
-  height: auto;
-  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
-  font-size: 0.8125rem;
-}
-
-/* The top cue's color dots show on hover or focus, like the rail. */
-.live-cue > .live-swatches {
+.live-cue > .live-color-menu {
   flex: none;
   align-self: center;
   opacity: 0;
   transition: opacity 120ms ease;
 }
 
-.live-cue:hover > .live-swatches,
-.live-cue:focus-within > .live-swatches {
+.live-cue:hover > .live-color-menu,
+.live-cue:focus-within > .live-color-menu,
+.live-cue > .live-color-menu[open] {
   opacity: 1;
 }
 
@@ -684,19 +685,8 @@
   transform: translate(-50%, -100%);
 }
 
-.live-highlight-bar__clear {
-  padding: 2px 6px;
-  font-size: 0.75rem;
-  color: var(--ceremony-muted, #6b6f68);
-  cursor: pointer;
-  background: transparent;
-  border: 0;
-  border-radius: var(--theme-radius-small);
-}
-
-.live-highlight-bar__clear:hover {
-  color: var(--ceremony-ink, #1f211e);
-  background: var(--ceremony-hover, #f1efe8);
+.live-highlight-bar .live-color-menu__trigger {
+  padding: 4px 8px;
 }
 
 /* A cue line inside the script. */
@@ -716,13 +706,14 @@
   user-select: none;
 }
 
-.live-cue-line__tools .live-swatches {
+.live-cue-line__tools .live-color-menu {
   opacity: 0;
   transition: opacity 120ms ease;
 }
 
-.live-cue-line:hover .live-swatches,
-.live-cue-line:focus-within .live-swatches {
+.live-cue-line:hover .live-color-menu,
+.live-cue-line:focus-within .live-color-menu,
+.live-cue-line__tools .live-color-menu[open] {
   opacity: 1;
 }
 
@@ -732,8 +723,8 @@
 }
 
 @media (pointer: coarse) {
-  .live-cue > .live-swatches,
-  .live-cue-line__tools .live-swatches {
+  .live-cue > .live-color-menu,
+  .live-cue-line__tools .live-color-menu {
     opacity: 1;
   }
 }

@@ -32,13 +32,7 @@ import {
   startOffsets,
   totalMinutes,
 } from "../../../../lib/ceremony";
-import type { CeremonyColor } from "../../../../lib/ceremony-text";
-import {
-  CEREMONY_COLORS,
-  COLOR_LABELS,
-  DEFAULT_CUE_COLOR,
-  colorOrNone,
-} from "../../../../lib/ceremony-text";
+import { DEFAULT_CUE_COLOR, colorOrNone } from "../../../../lib/ceremony-text";
 import {
   docParts,
   insertSection,
@@ -53,6 +47,7 @@ import { waFieldValue } from "../../../../lib/desk-format";
 import { AiAssist } from "../ai-assist";
 import type { BlockKind } from "./block-editor";
 import { BlockEditor } from "./block-editor";
+import { ColorMenu } from "./color-menu";
 import type { VariableValues } from "./variables";
 
 const MINUTE_STEP = 0.5;
@@ -83,44 +78,6 @@ interface PageContext {
   user: { color: string; name: string };
   values: VariableValues;
 }
-
-/** A row of color dots. `allowNone` adds a "no color" dot first. */
-const ColorSwatches = ({
-  allowNone = false,
-  label,
-  onPick,
-  value,
-}: {
-  allowNone?: boolean;
-  label: string;
-  onPick: (color: CeremonyColor | "") => void;
-  value: string;
-}) => (
-  <span aria-label={label} className="live-swatches" role="group">
-    {allowNone ? (
-      <button
-        aria-label="No color"
-        aria-pressed={value === ""}
-        className="live-swatch is-none"
-        onClick={() => onPick("")}
-        title="No color"
-        type="button"
-      />
-    ) : null}
-    {CEREMONY_COLORS.map((color) => (
-      <button
-        aria-label={COLOR_LABELS[color]}
-        aria-pressed={value === color}
-        className="live-swatch"
-        data-color={color}
-        key={color}
-        onClick={() => onPick(color)}
-        title={COLOR_LABELS[color]}
-        type="button"
-      />
-    ))}
-  </span>
-);
 
 /** One editable block with its AI sparkle in the page margin. */
 const Block = ({
@@ -171,7 +128,6 @@ const SectionRail = ({
   total: number;
 }) => {
   const [confirming, setConfirming] = useState(false);
-  const [picking, setPicking] = useState(false);
   const { doc } = context;
   const sectionMap = docParts(doc).sections.get(section.id);
   const canPickReading =
@@ -203,30 +159,6 @@ const SectionRail = ({
           type="button"
         >
           Keep
-        </button>
-      </div>
-    );
-  }
-
-  if (picking) {
-    return (
-      <div className="live-rail is-picking" role="group">
-        <span>Section color</span>
-        <ColorSwatches
-          allowNone
-          label={`Color for ${label}`}
-          onPick={(color) => {
-            sectionMap?.set("color", color);
-            setPicking(false);
-          }}
-          value={section.color}
-        />
-        <button
-          className="ceremony-button"
-          onClick={() => setPicking(false)}
-          type="button"
-        >
-          Done
         </button>
       </div>
     );
@@ -277,14 +209,13 @@ const SectionRail = ({
           <BookStack aria-hidden height={16} width={16} />
         </button>
       ) : null}
-      <button
-        aria-label={`Color for ${label}`}
-        onClick={() => setPicking(true)}
-        title="Section color"
-        type="button"
-      >
-        <Palette aria-hidden height={16} width={16} />
-      </button>
+      <ColorMenu
+        label={`Color for ${label}`}
+        noneLabel="No color"
+        onPick={(color) => sectionMap?.set("color", color)}
+        trigger={<Palette aria-hidden height={16} width={16} />}
+        value={section.color}
+      />
       <button
         aria-label={`Duplicate ${label}`}
         onClick={duplicate}
@@ -390,9 +321,11 @@ const LiveSection = ({
             section={section}
             sectionMap={sectionMap}
           />
-          <ColorSwatches
+          <ColorMenu
             label={`Cue color for ${section.title || "this section"}`}
-            onPick={(color) => sectionMap.set("cueColor", color)}
+            onPick={(color) =>
+              sectionMap.set("cueColor", color || DEFAULT_CUE_COLOR)
+            }
             value={cueColor}
           />
         </div>
