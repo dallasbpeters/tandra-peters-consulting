@@ -10,6 +10,8 @@ import { randomUUID } from "node:crypto";
 
 import { neon } from "@neondatabase/serverless";
 
+import { colorOrNone } from "../../src/lib/ceremony-text.js";
+
 const MAX_SHORT = 200;
 const MAX_NOTES = 4000;
 const MAX_BODY = 12_000;
@@ -42,7 +44,9 @@ const FONT_SIZE_OPTIONS = new Set(["regular", "large", "xlarge"]);
 
 export interface CeremonySection {
   body: string;
+  color: string;
   cue: string;
+  cueColor: string;
   enabled: boolean;
   id: string;
   minutes: number;
@@ -198,7 +202,9 @@ export const normalizeSection = (raw: unknown): CeremonySection | null => {
   const type = trimTo(entry.type, 40) || "custom";
   return {
     body: clipText(entry.body, MAX_BODY),
+    color: colorOrNone(entry.color),
     cue: clipText(entry.cue, MAX_NOTES),
+    cueColor: colorOrNone(entry.cueColor),
     enabled: entry.enabled !== false,
     id: trimTo(entry.id, 64) || randomUUID(),
     minutes: clampMinutes(entry.minutes),

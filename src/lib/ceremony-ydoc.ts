@@ -10,16 +10,30 @@
  *   print     Y.Map    fontSize, layout, showCues, showTimings
  *   order     Y.Array  section ids, top to bottom
  *   sections  Y.Map    id → Y.Map { type, enabled, minutes, speaker,
- *                      title, body, cue }. title, body and cue are
- *                      Y.XmlFragments that the page editors type into.
+ *                      color, cueColor, title, body, cue }. title, body
+ *                      and cue are Y.XmlFragments the page editors type
+ *                      into.
  *
  * Text fragments hold ProseMirror nodes as y-prosemirror stores them:
- * `paragraph` elements with text, `variable` elements ({{key}}) and
- * `hardBreak` elements. Plain text converts to and from that shape: blank
- * lines split paragraphs, a single line break is a hardBreak.
+ * `paragraph` and `cue` elements (a cue has a `color`) holding text,
+ * `variable` elements ({{key}}) and `hardBreak` elements; highlighted text
+ * carries a `highlight` attribute. Plain text converts to and from that
+ * shape (see ceremony-text.ts): blank lines split paragraphs, a single line
+ * break is a hardBreak, ==gold:words== is a highlight, ">> " starts a cue.
  */
 import * as Y from "yjs";
 
+import type { CeremonyColor } from "./ceremony-text.js";
+import {
+  DEFAULT_CUE_COLOR,
+  DEFAULT_HIGHLIGHT_COLOR,
+  colorOrNone,
+  cueLine,
+  highlightText,
+  isCeremonyColor,
+  scriptBlocks,
+  splitHighlights,
+} from "./ceremony-text.js";
 import type {
   Ceremony,
   CeremonyPrintSettings,
@@ -75,29 +89,35 @@ const inlineParts = (paragraph: string): Inline[] => {
   return parts;
 };
 
-const splitParagraphs = (text: string): string[] =>
-  text
-    .replaceAll("\r\n", "\n")
-    .split(/\n{2,}/)
-    .map((block) => block.replaceAll(/^\n+|\n+$/g, ""))
-    .filter((block) => block.trim().length > 0);
+type Attributes = Record<string, unknown>;
 
-/** Fills an empty fragment with paragraphs made from plain text. */
-const writeText = (fragment: Y.XmlFragment, text: string): void => {
-  const paragraphs = splitParagraphs(text).map((block) => {
-    const element = new Y.XmlElement("paragraph");
-    const children: (Y.XmlElement | Y.XmlText)[] = [];
-    for (const part of inlineParts(block)) {
+/** Yjs text attributes for a run: y-tiptap stores marks this way. */
+const runAttributes = (highlight?: CeremonyColor): Attributes =>
+  highlight ? { highlight: { color: highlight } } : {};
+
+/** The children of one paragraph or cue: text runs, variables, breaks. */
+const inlineChildren = (block: string): (Y.XmlElement | Y.XmlText)[] => {
+  const children: (Y.XmlElement | Y.XmlText)[] = [];
+  let delta: { attributes: Attributes; insert: string }[] = [];
+  const flushText = () => {
+    if (delta.length > 0) {
+      const node = new Y.XmlText();
+      node.applyDelta(delta);
+      children.push(node);
+      delta = [];
+    }
+  };
+  for (const run of splitHighlights(block)) {
+    for (const part of inlineParts(run.text)) {
       if (part.kind === "text") {
-        const last = children.at(-1);
-        if (last instanceof Y.XmlText) {
-          last.insert(last.length, part.text);
-        } else {
-          const node = new Y.XmlText();
-          node.insert(0, part.text);
-          children.push(node);
-        }
-      } else if (part.kind === "variable") {
+        delta.push({
+          attributes: runAttributes(run.highlight),
+          insert: part.text,
+        });
+        continue;
+      }
+      flushText();
+      if (part.kind === "variable") {
         const node = new Y.XmlElement("variable");
         node.setAttribute("key", part.key);
         children.push(node);
@@ -105,11 +125,25 @@ const writeText = (fragment: Y.XmlFragment, text: string): void => {
         children.push(new Y.XmlElement("hardBreak"));
       }
     }
-    element.insert(0, children);
+  }
+  flushText();
+  return children;
+};
+
+/** Fills an empty fragment with paragraphs and cue lines made from plain text. */
+const writeText = (fragment: Y.XmlFragment, text: string): void => {
+  const elements = scriptBlocks(text).map((block) => {
+    const element = new Y.XmlElement(
+      block.kind === "cue" ? "cue" : "paragraph"
+    );
+    if (block.kind === "cue") {
+      element.setAttribute("color", block.color);
+    }
+    element.insert(0, inlineChildren(block.text));
     return element;
   });
-  if (paragraphs.length > 0) {
-    fragment.insert(0, paragraphs);
+  if (elements.length > 0) {
+    fragment.insert(0, elements);
   }
 };
 
@@ -131,12 +165,26 @@ export const replaceFragmentText = (
   }
 };
 
+const highlightOf = (attributes: unknown): CeremonyColor | undefined => {
+  const mark = (attributes as Attributes | undefined)?.highlight as
+    | { color?: unknown }
+    | undefined;
+  if (!mark) {
+    return undefined;
+  }
+  return isCeremonyColor(mark.color) ? mark.color : DEFAULT_HIGHLIGHT_COLOR;
+};
+
 const textOf = (node: Y.XmlText): string =>
   node
     .toDelta()
-    .map((op: { insert?: unknown }) =>
-      typeof op.insert === "string" ? op.insert : ""
-    )
+    .map((op: { attributes?: unknown; insert?: unknown }) => {
+      if (typeof op.insert !== "string") {
+        return "";
+      }
+      const color = highlightOf(op.attributes);
+      return color ? highlightText(op.insert, color) : op.insert;
+    })
     .join("");
 
 const paragraphText = (element: Y.XmlElement): string =>
@@ -160,32 +208,59 @@ const paragraphText = (element: Y.XmlElement): string =>
     .join("");
 
 /** The plain text of a fragment: {{variables}}, blank lines between paragraphs. */
+const blockText = (element: Y.XmlElement): string => {
+  const text = paragraphText(element);
+  if (element.nodeName !== "cue") {
+    return text;
+  }
+  const color = element.getAttribute("color");
+  return text.trim()
+    ? cueLine(text, isCeremonyColor(color) ? color : DEFAULT_CUE_COLOR)
+    : "";
+};
+
 export const fragmentToText = (fragment: Y.XmlFragment | undefined): string => {
   if (!fragment) {
     return "";
   }
   return fragment
     .toArray()
-    .map((node) => (node instanceof Y.XmlElement ? paragraphText(node) : ""))
+    .map((node) => (node instanceof Y.XmlElement ? blockText(node) : ""))
     .map((block) => block.replace(/\s+$/, ""))
     .filter((block) => block.trim().length > 0)
     .join("\n\n");
 };
 
-/** ProseMirror JSON for plain text, for editors that set content directly. */
-export const textToEditorJson = (text: string) => ({
-  content: splitParagraphs(text).map((block) => ({
-    content: inlineParts(block).map((part) => {
+const inlineJson = (block: string) =>
+  splitHighlights(block).flatMap((run) =>
+    inlineParts(run.text).map((part) => {
       if (part.kind === "text") {
-        return { text: part.text, type: "text" };
+        return run.highlight
+          ? {
+              marks: [{ attrs: { color: run.highlight }, type: "highlight" }],
+              text: part.text,
+              type: "text",
+            }
+          : { text: part.text, type: "text" };
       }
       if (part.kind === "variable") {
         return { attrs: { key: part.key }, type: "variable" };
       }
       return { type: "hardBreak" };
-    }),
-    type: "paragraph",
-  })),
+    })
+  );
+
+/** ProseMirror JSON for plain text, for editors that set content directly. */
+export const textToEditorJson = (text: string) => ({
+  content: scriptBlocks(text).map((block) =>
+    block.kind === "cue"
+      ? {
+          attrs: { color: block.color },
+          content: inlineJson(block.text),
+          type: "cue",
+        }
+      : { content: inlineJson(block.text), type: "paragraph" }
+  ),
   type: "doc",
 });
 
@@ -243,7 +318,9 @@ export const readSection = (
   section: Y.Map<unknown>
 ): CeremonySection => ({
   body: fragmentToText(section.get("body") as Y.XmlFragment | undefined),
+  color: colorOrNone(section.get("color")),
   cue: fragmentToText(section.get("cue") as Y.XmlFragment | undefined),
+  cueColor: colorOrNone(section.get("cueColor")),
   enabled: booleanOr(section.get("enabled"), true),
   id,
   minutes: numberOr(section.get("minutes"), 1),
@@ -322,6 +399,8 @@ export const buildSectionMap = (section: CeremonySection): Y.Map<unknown> => {
   map.set("enabled", section.enabled);
   map.set("minutes", section.minutes);
   map.set("speaker", section.speaker);
+  map.set("color", colorOrNone(section.color));
+  map.set("cueColor", colorOrNone(section.cueColor));
   for (const field of TEXT_FIELDS) {
     const fragment = new Y.XmlFragment();
     writeText(fragment, section[field]);

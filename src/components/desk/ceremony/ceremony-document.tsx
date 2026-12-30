@@ -7,6 +7,12 @@ import {
   startOffsets,
   totalMinutes,
 } from "../../../lib/ceremony";
+import {
+  DEFAULT_CUE_COLOR,
+  colorOrNone,
+  scriptBlocks,
+  splitHighlights,
+} from "../../../lib/ceremony-text";
 
 /**
  * Text with {{placeholders}} swapped for ceremony details. Filled values and
@@ -67,6 +73,51 @@ const Paragraphs = ({
   );
 };
 
+/** Text with its highlights drawn as marker color. */
+const Marked = ({ ceremony, text }: { ceremony: Ceremony; text: string }) => (
+  <>
+    {splitHighlights(text).map((run, index) => {
+      const key = `${index}-${run.text.slice(0, 12)}`;
+      return run.highlight ? (
+        <mark className="live-mark" data-color={run.highlight} key={key}>
+          <Filled ceremony={ceremony} text={run.text} />
+        </mark>
+      ) : (
+        <Filled ceremony={ceremony} key={key} text={run.text} />
+      );
+    })}
+  </>
+);
+
+/** The script: paragraphs read aloud, and cue lines when cues are shown. */
+const ScriptBody = ({
+  ceremony,
+  text,
+}: {
+  ceremony: Ceremony;
+  text: string;
+}) => (
+  <>
+    {scriptBlocks(text).map((block, index) => {
+      // Paragraph order is the identity here; text can repeat.
+      const key = `${index}-${block.text.slice(0, 24)}`;
+      if (block.kind === "cue") {
+        return ceremony.printSettings.showCues ? (
+          <p className="ceremony-doc__cue" data-color={block.color} key={key}>
+            <strong>Cue:</strong>{" "}
+            <Marked ceremony={ceremony} text={block.text} />
+          </p>
+        ) : null;
+      }
+      return (
+        <p key={key}>
+          <Marked ceremony={ceremony} text={block.text} />
+        </p>
+      );
+    })}
+  </>
+);
+
 const ScriptSection = ({
   ceremony,
   offset,
@@ -82,7 +133,10 @@ const ScriptSection = ({
   const body = section.body.trim();
 
   return (
-    <section className="ceremony-doc__section">
+    <section
+      className="ceremony-doc__section"
+      data-color={colorOrNone(section.color) || undefined}
+    >
       <header className="ceremony-doc__section-head">
         <h2>{fill(section.title)}</h2>
         <span className="ceremony-doc__meta">
@@ -95,13 +149,16 @@ const ScriptSection = ({
         </span>
       </header>
       {showCues && cue ? (
-        <p className="ceremony-doc__cue">
+        <p
+          className="ceremony-doc__cue"
+          data-color={colorOrNone(section.cueColor) || DEFAULT_CUE_COLOR}
+        >
           <strong>Cue:</strong> {fill(cue)}
         </p>
       ) : null}
       {body ? (
         <div className="ceremony-doc__body">
-          <Paragraphs ceremony={ceremony} text={body} />
+          <ScriptBody ceremony={ceremony} text={body} />
         </div>
       ) : null}
     </section>

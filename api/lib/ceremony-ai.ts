@@ -170,6 +170,12 @@ export const buildDraftPrompt = ({
       "Tandra already wrote this. Rewrite it in her voice. Keep her ideas, any {{placeholders}} and any [bracket notes] that still apply:",
       current
     );
+    if (field === "body" && /^>>|==\w+:/mu.test(current)) {
+      lines.push(
+        "",
+        'Lines that start with ">> " are cues for the officiant, not read aloud: keep each one, as its own paragraph, where it fits. Text like ==gold:words== is highlighted: keep those marks on the same words.'
+      );
+    }
   }
   if (instruction) {
     lines.push("", `Tandra's note for this draft: ${instruction}`);

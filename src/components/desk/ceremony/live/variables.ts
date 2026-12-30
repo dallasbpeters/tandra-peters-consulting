@@ -135,6 +135,8 @@ export const VariableNode = Node.create<{ values: VariableValues | null }>({
   atom: true,
   group: "inline",
   inline: true,
+  // The shared document cannot store marks on a chip, so it never takes one.
+  marks: "",
   name: "variable",
 
   parseHTML() {
@@ -156,7 +158,13 @@ export const VariableNode = Node.create<{ values: VariableValues | null }>({
   selectable: true,
 });
 
-type Item = (typeof PLACEHOLDERS)[number];
+interface Item {
+  key: string;
+  label: string;
+}
+
+/** The @ menu item that adds a cue line instead of a detail. */
+const CUE_ITEM: Item = { key: "@cue", label: "Cue (note for the officiant)" };
 
 /** A small list under the caret: arrows to move, Enter to pick, Esc to close. */
 const menuRenderer = () => {
@@ -187,7 +195,7 @@ const menuRenderer = () => {
     if (items.length === 0) {
       const empty = document.createElement("p");
       empty.className = "live-mention__empty";
-      empty.textContent = "No matching detail";
+      empty.textContent = "Nothing matches";
       menu.append(empty);
     }
   };
@@ -231,7 +239,7 @@ const menuRenderer = () => {
       menu = document.createElement("div");
       menu.className = "live-mention";
       menu.setAttribute("role", "listbox");
-      menu.setAttribute("aria-label", "Ceremony details");
+      menu.setAttribute("aria-label", "Insert a detail or a cue");
       document.body.append(menu);
       items = props.items;
       active = 0;
@@ -251,12 +259,38 @@ const menuRenderer = () => {
 
 const mentionKey = new PluginKey("ceremony-variable-menu");
 
-export const VariableMenu = Extension.create({
+/** Items for a query: matching details, then "Cue" where cues are allowed. */
+const menuItems = (query: string, allowCue: boolean): Item[] => {
+  const needle = query.toLowerCase();
+  const details: Item[] = PLACEHOLDERS.filter((item) =>
+    item.label.toLowerCase().includes(needle)
+  );
+  const cueMatches =
+    "cue".startsWith(needle) || CUE_ITEM.label.toLowerCase().includes(needle);
+  if (!(allowCue && cueMatches)) {
+    return details;
+  }
+  // "@cue" puts the cue first, so Enter picks it.
+  return needle.startsWith("c")
+    ? [CUE_ITEM, ...details]
+    : [...details, CUE_ITEM];
+};
+
+export const VariableMenu = Extension.create<{ allowCue: boolean }>({
+  addOptions() {
+    return { allowCue: false };
+  },
+
   addProseMirrorPlugins() {
+    const { allowCue } = this.options;
     return [
       Suggestion<Item>({
         char: "@",
         command: ({ editor, props, range }) => {
+          if (props.key === CUE_ITEM.key) {
+            editor.chain().focus().deleteRange(range).insertCue().run();
+            return;
+          }
           editor
             .chain()
             .focus()
@@ -267,10 +301,7 @@ export const VariableMenu = Extension.create({
             .run();
         },
         editor: this.editor,
-        items: ({ query }) =>
-          PLACEHOLDERS.filter((item) =>
-            item.label.toLowerCase().includes(query.toLowerCase())
-          ),
+        items: ({ query }) => menuItems(query, allowCue),
         pluginKey: mentionKey,
         render: menuRenderer,
       }),

@@ -2262,3 +2262,62 @@
     animation: none;
   }
 }
+
+/* ---------- Colors: highlights, cue lines, section tags ---------- */
+
+/* Same values as COLOR_SWATCHES in lib/ceremony-text.ts (used by the PDF). */
+.ceremony-doc [data-color="sage"],
+.live-swatch[data-color="sage"] {
+  --ceremony-tag: #dcefe6;
+  --ceremony-tag-ink: #2f5d4a;
+}
+
+.ceremony-doc [data-color="gold"],
+.live-swatch[data-color="gold"] {
+  --ceremony-tag: #f8ebb5;
+  --ceremony-tag-ink: #8a6a10;
+}
+
+.ceremony-doc [data-color="coral"],
+.live-swatch[data-color="coral"] {
+  --ceremony-tag: #fad9d0;
+  --ceremony-tag-ink: #b4513a;
+}
+
+.ceremony-doc [data-color="blue"],
+.live-swatch[data-color="blue"] {
+  --ceremony-tag: #d8e6f8;
+  --ceremony-tag-ink: #2f5f9e;
+}
+
+.ceremony-doc [data-color="purple"],
+.live-swatch[data-color="purple"] {
+  --ceremony-tag: #e7ddf6;
+  --ceremony-tag-ink: #6b4fa3;
+}
+
+.ceremony-doc mark.live-mark {
+  padding: 0.05em 0.1em;
+  color: inherit;
+  background: var(--ceremony-tag, #f8ebb5);
+  border-radius: 2px;
+  box-decoration-break: clone;
+}
+
+.ceremony-doc .ceremony-doc__cue[data-color] {
+  background: color-mix(in oklch, var(--ceremony-tag) 55%, transparent);
+  border-left-color: var(--ceremony-tag-ink);
+}
+
+.ceremony-doc .ceremony-doc__section[data-color] {
+  padding-left: 0.75em;
+  margin-left: -0.75em;
+  border-left: 3px solid var(--ceremony-tag-ink);
+}
+
+@media print {
+  .ceremony-doc mark.live-mark,
+  .ceremony-doc .ceremony-doc__cue[data-color] {
+    print-color-adjust: exact;
+  }
+}

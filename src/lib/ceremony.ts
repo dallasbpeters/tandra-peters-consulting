@@ -18,7 +18,11 @@ export type CeremonyFontSize = "regular" | "large" | "xlarge";
 
 export interface CeremonySection {
   body: string;
+  /** A color tag for the whole section ("" for none). */
+  color: string;
   cue: string;
+  /** The color of the cue at the top of the section ("" for the default). */
+  cueColor: string;
   enabled: boolean;
   id: string;
   minutes: number;
@@ -268,7 +272,9 @@ export const createSection = (
   const blueprint = SECTION_CATALOG[type] ?? SECTION_CATALOG.custom;
   return {
     body: blueprint.body,
+    color: "",
     cue: blueprint.cue,
+    cueColor: "",
     enabled: true,
     id: newSectionId(),
     minutes: blueprint.minutes,
