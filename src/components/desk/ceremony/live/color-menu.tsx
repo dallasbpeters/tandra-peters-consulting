@@ -1,5 +1,7 @@
 import WaDropdownItem from "@awesome.me/webawesome/dist/react/dropdown-item/index.js";
 import WaDropdown from "@awesome.me/webawesome/dist/react/dropdown/index.js";
+
+import "@awesome.me/webawesome/dist/styles/themes/default.css";
 import { Check } from "iconoir-react";
 import type { ReactNode } from "react";
 
@@ -56,7 +58,11 @@ export const ColorMenu = ({
       className="live-color-menu"
       onWaAfterHide={() => onOpenChange?.(false)}
       onWaSelect={(event) => {
-        const picked = event.detail.item.getAttribute("value") ?? "";
+        // React sets `value` as a property, not an attribute, so read the
+        // property: getAttribute("value") is always null here.
+        const { item } = event.detail;
+        const picked =
+          "value" in item && typeof item.value === "string" ? item.value : "";
         onPick(isCeremonyColor(picked) ? picked : NO_COLOR);
       }}
       onWaShow={() => onOpenChange?.(true)}
