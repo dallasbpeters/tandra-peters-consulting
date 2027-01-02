@@ -27,6 +27,8 @@ describe(isLoopbackOrigin, () => {
   it.each([
     "https://www.tandra.me",
     "https://tandra-preview.vercel.app",
+    // A host that only starts with "localhost" is a real site.
+    "https://localhost.example.com",
     "",
     undefined,
     "not a url",
