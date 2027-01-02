@@ -15,6 +15,8 @@ export type CeremonyStyle =
 
 export type CeremonyLayout = "script" | "program";
 export type CeremonyFontSize = "regular" | "large" | "xlarge";
+/** The printed page: US Letter, or a 6 × 9 inch card. */
+export type CeremonyPaperSize = "letter" | "card-6x9";
 
 export interface CeremonySection {
   body: string;
@@ -34,6 +36,7 @@ export interface CeremonySection {
 export interface CeremonyPrintSettings {
   fontSize: CeremonyFontSize;
   layout: CeremonyLayout;
+  paperSize: CeremonyPaperSize;
   showCues: boolean;
   showTimings: boolean;
 }
@@ -364,6 +367,7 @@ export const buildTemplateSections = (
 export const DEFAULT_PRINT_SETTINGS: CeremonyPrintSettings = {
   fontSize: "large",
   layout: "script",
+  paperSize: "letter",
   showCues: true,
   showTimings: false,
 };

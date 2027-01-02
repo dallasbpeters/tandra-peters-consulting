@@ -67,6 +67,11 @@ const TEXT_SIZES = [
   { label: "Extra large text", value: "xlarge" },
 ] as const;
 
+const PAPER_SIZES = [
+  { label: "Letter", title: "US Letter, 8.5 × 11 in", value: "letter" },
+  { label: "6 × 9 card", title: "A 6 × 9 in card", value: "card-6x9" },
+] as const;
+
 const initials = (name: string): string =>
   name
     .split(/\s+/)
@@ -159,41 +164,61 @@ const ViewControls = ({
         </label>
       ))}
     </fieldset>
-    {settings.layout === "script" ? (
-      <div className="ceremony-print-controls__row">
-        <div aria-label="Text size" className="ceremony-segments" role="group">
-          {TEXT_SIZES.map(({ label, value }) => (
-            <button
-              aria-label={label}
-              aria-pressed={settings.fontSize === value}
-              className={`ceremony-segment is-size-${value}`}
-              key={value}
-              onClick={() => onChange({ fontSize: value })}
-              title={label}
-              type="button"
-            >
-              A
-            </button>
-          ))}
-        </div>
-        <div
-          aria-label="Show on the page"
-          className="ceremony-segments"
-          role="group"
-        >
-          <ShowToggle
-            label="Cues"
-            onChange={(shown) => onChange({ showCues: shown })}
-            shown={settings.showCues}
-          />
-          <ShowToggle
-            label="Timings"
-            onChange={(shown) => onChange({ showTimings: shown })}
-            shown={settings.showTimings}
-          />
-        </div>
+    <div className="ceremony-print-controls__row">
+      <div aria-label="Paper size" className="ceremony-segments" role="group">
+        {PAPER_SIZES.map(({ label, title, value }) => (
+          <button
+            aria-pressed={settings.paperSize === value}
+            className="ceremony-segment"
+            key={value}
+            onClick={() => onChange({ paperSize: value })}
+            title={title}
+            type="button"
+          >
+            {label}
+          </button>
+        ))}
       </div>
-    ) : null}
+      {settings.layout === "script" ? (
+        <>
+          <div
+            aria-label="Text size"
+            className="ceremony-segments"
+            role="group"
+          >
+            {TEXT_SIZES.map(({ label, value }) => (
+              <button
+                aria-label={label}
+                aria-pressed={settings.fontSize === value}
+                className={`ceremony-segment is-size-${value}`}
+                key={value}
+                onClick={() => onChange({ fontSize: value })}
+                title={label}
+                type="button"
+              >
+                A
+              </button>
+            ))}
+          </div>
+          <div
+            aria-label="Show on the page"
+            className="ceremony-segments"
+            role="group"
+          >
+            <ShowToggle
+              label="Cues"
+              onChange={(shown) => onChange({ showCues: shown })}
+              shown={settings.showCues}
+            />
+            <ShowToggle
+              label="Timings"
+              onChange={(shown) => onChange({ showTimings: shown })}
+              shown={settings.showTimings}
+            />
+          </div>
+        </>
+      ) : null}
+    </div>
   </div>
 );
 
