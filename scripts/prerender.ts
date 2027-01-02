@@ -39,13 +39,15 @@ const distDir = path.join(repoRoot, "dist");
 // Module-level regex constants (avoids re-compilation on every call).
 const RE_WHITESPACE = /\s+/g;
 const RE_TITLE_TAG = /<title>[\s\S]*?<\/title>/;
-const RE_META_DESCRIPTION = /<meta name="description"[\s\S]*?\/>/;
-const RE_LINK_CANONICAL = /<link rel="canonical"[^>]*\/>/;
-const RE_OG_TITLE = /<meta property="og:title"[^>]*\/>/;
-const RE_OG_DESCRIPTION = /<meta property="og:description"[\s\S]*?\/>/;
-const RE_OG_URL = /<meta property="og:url"[^>]*\/>/;
-const RE_TWITTER_TITLE = /<meta name="twitter:title"[^>]*\/>/;
-const RE_TWITTER_DESCRIPTION = /<meta name="twitter:description"[\s\S]*?\/>/;
+// `\s+` after the tag name: the template formats long tags across lines
+// (`<meta\n  name="description"`), which a literal space would never match.
+const RE_META_DESCRIPTION = /<meta\s+name="description"[\s\S]*?\/>/;
+const RE_LINK_CANONICAL = /<link\s+rel="canonical"[^>]*\/>/;
+const RE_OG_TITLE = /<meta\s+property="og:title"[^>]*\/>/;
+const RE_OG_DESCRIPTION = /<meta\s+property="og:description"[\s\S]*?\/>/;
+const RE_OG_URL = /<meta\s+property="og:url"[^>]*\/>/;
+const RE_TWITTER_TITLE = /<meta\s+name="twitter:title"[^>]*\/>/;
+const RE_TWITTER_DESCRIPTION = /<meta\s+name="twitter:description"[\s\S]*?\/>/;
 const RE_DIV_ROOT = /<div id="root"><\/div>/;
 const RE_LEADING_SLASH = /^\//;
 
@@ -129,39 +131,132 @@ interface HomeDoc {
   seoTitle?: string;
 }
 
+interface SeoDoc {
+  seoDescription?: string;
+  seoTitle?: string;
+}
+
+interface ArticlesPageDoc extends SeoDoc {
+  pageTitle?: string;
+}
+
+interface FaqSectionDoc {
+  intro?: unknown;
+  items?: FaqItem[];
+  title?: string;
+}
+
+interface InsuranceFaqsDoc extends SeoDoc {
+  claimsFaq?: FaqSectionDoc;
+  supplementsFaq?: FaqSectionDoc;
+}
+
+interface RoofInspectionHotspotDoc {
+  calloutBody?: unknown;
+  calloutTitle?: string;
+  label?: string;
+}
+
+interface RoofInspectionDoc extends SeoDoc {
+  roofInspection?: {
+    hotspots?: RoofInspectionHotspotDoc[];
+    lede?: string;
+    subtitle?: string;
+    titleLine1?: string;
+    titleLine2?: string;
+  };
+}
+
+interface SanityContent {
+  articlesPage: ArticlesPageDoc | null;
+  home: HomeDoc | null;
+  insuranceFaqs: InsuranceFaqsDoc | null;
+  posts: PostDoc[];
+  roofInspection: RoofInspectionDoc | null;
+}
+
+const EMPTY_CONTENT: SanityContent = {
+  articlesPage: null,
+  home: null,
+  insuranceFaqs: null,
+  posts: [],
+  roofInspection: null,
+};
+
 const DEFAULT_TITLE =
   "Tandra Peters | Birdcreek Roofing Consultant | Austin, TX";
 const DEFAULT_DESCRIPTION =
-  "Birdcreek Roofing consultant in Austin for roof assessments, insurance claim advocacy, and project oversight—one team from consultation through Texas installation.";
+  "Birdcreek Roofing consultant in Austin: roof assessments, insurance claim advocacy, and project oversight from consultation through Texas installation.";
+const ARTICLES_DEFAULT_TITLE = "Articles | Tandra Peters Roofing Consulting";
+const ARTICLES_DEFAULT_DESCRIPTION =
+  "I write plain-language guides on roof replacement, inspections, insurance claims, and Texas weather to help Austin homeowners decide with confidence.";
+const INSURANCE_FAQS_DEFAULT_TITLE = "Insurance Claim FAQ | Tandra Peters";
+const INSURANCE_FAQS_DEFAULT_DESCRIPTION =
+  "Answers on Texas insurance claims—loss sheets, ACV checks, recoverable depreciation, supplements, denied claims, and how Birdcreek handles payments.";
+const ROOF_INSPECTION_DEFAULT_TITLE = "Roof Inspection | Tandra Peters";
+const ROOF_INSPECTION_DEFAULT_DESCRIPTION =
+  "Walk through the seven places I check on every residential roof — ridge, field shingles, underlayment, sheathing, drip edge, and soffit & fascia.";
 
-const fetchSanity = async (): Promise<{
-  posts: PostDoc[];
-  home: HomeDoc | null;
-}> => {
+const ROOF_INSPECTION_PROJECTION = `{
+  titleLine1, titleLine2, subtitle, lede,
+  hotspots[]{ label, calloutTitle, calloutBody }
+}`;
+
+const fetchSanity = async (): Promise<SanityContent> => {
   try {
     const client = createClient({ ...SANITY, useCdn: true });
-    const [posts, home] = await Promise.all([
-      client.fetch<PostDoc[]>(
-        `*[_type == "post" && defined(slug.current)] | order(publishedAt desc){
+    const [posts, home, articlesPage, insuranceFaqs, roofInspection] =
+      await Promise.all([
+        client.fetch<PostDoc[]>(
+          `*[_type == "post" && defined(slug.current)] | order(publishedAt desc){
           "slug": slug.current, title, excerpt, seoDescription, authorName,
           category, publishedAt, _updatedAt, "image": image.asset->url, body
         }`
-      ),
-      client.fetch<HomeDoc | null>(
-        `*[_type == "homePage"][0]{
+        ),
+        client.fetch<HomeDoc | null>(
+          `*[_type == "homePage"][0]{
           seoTitle, seoDescription, "faqItems": faq.items[]{question, answer}
         }`
-      ),
-    ]);
-    return { home: home ?? null, posts: posts ?? [] };
+        ),
+        client.fetch<ArticlesPageDoc | null>(
+          `*[_id == "articlesPage"][0]{ pageTitle, seoTitle, seoDescription }`
+        ),
+        client.fetch<InsuranceFaqsDoc | null>(
+          `*[_id == "insuranceFaqsPage"][0]{
+          seoTitle, seoDescription,
+          claimsFaq{ title, intro, items[]{question, answer} },
+          supplementsFaq{ title, intro, items[]{question, answer} }
+        }`
+        ),
+        client.fetch<RoofInspectionDoc | null>(
+          `*[_id == "roofInspectionsPage"][0]{
+          seoTitle, seoDescription,
+          "roofInspection": coalesce(
+            roofInspection,
+            *[_id == "homePage"][0].roofInspection
+          ) ${ROOF_INSPECTION_PROJECTION}
+        }`
+        ),
+      ]);
+    return {
+      articlesPage: articlesPage ?? null,
+      home: home ?? null,
+      insuranceFaqs: insuranceFaqs ?? null,
+      posts: posts ?? [],
+      roofInspection: roofInspection ?? null,
+    };
   } catch (error) {
     console.warn(
       "[prerender] Sanity fetch failed; prerendering static routes only.",
       error instanceof Error ? error.message : error
     );
-    return { home: null, posts: [] };
+    return EMPTY_CONTENT;
   }
 };
+
+/** Sanity value when it's a non-empty string, otherwise the fallback. */
+const cmsText = (value: string | undefined, fallback: string): string =>
+  value?.trim() || fallback;
 
 const faqPageSchema = (items: FaqItem[]): Jsonable | null => {
   const entries = items
@@ -220,7 +315,10 @@ const homePage = (home: HomeDoc | null): PageMeta => {
   };
 };
 
-const articlesIndexPage = (posts: PostDoc[]): PageMeta => {
+const articlesIndexPage = (
+  posts: PostDoc[],
+  page: ArticlesPageDoc | null
+): PageMeta => {
   const items = posts
     .map((post) => {
       const slug = post.slug?.trim();
@@ -236,9 +334,8 @@ const articlesIndexPage = (posts: PostDoc[]): PageMeta => {
     .join("");
 
   return {
-    bodyHtml: `<main><h1>Articles</h1><ul>${items || "<li>Articles coming soon.</li>"}</ul></main>`,
-    description:
-      "Roofing guides on assessments, insurance claims, inspections, maintenance, and tips for Texas homeowners from Tandra Peters.",
+    bodyHtml: `<main><h1>${escapeHtml(cmsText(page?.pageTitle, "Articles"))}</h1><ul>${items || "<li>Articles coming soon.</li>"}</ul></main>`,
+    description: cmsText(page?.seoDescription, ARTICLES_DEFAULT_DESCRIPTION),
     jsonLd: [
       {
         "@context": "https://schema.org",
@@ -249,7 +346,100 @@ const articlesIndexPage = (posts: PostDoc[]): PageMeta => {
       },
     ],
     route: "/articles",
-    title: "Articles | Tandra Peters Roofing Consulting",
+    title: cmsText(page?.seoTitle, ARTICLES_DEFAULT_TITLE),
+  };
+};
+
+/**
+ * FAQ section as Q&A HTML. The first section on the page passes its title as
+ * the page H1, so it skips its own H2 to keep the heading order clean.
+ */
+const faqSectionHtml = (
+  section: FaqSectionDoc | undefined,
+  { withHeading }: { withHeading: boolean }
+): string => {
+  const entries = (section?.items ?? [])
+    .map((item) => ({
+      a: portableToPlain(item.answer),
+      q: (item.question ?? "").trim(),
+    }))
+    .filter((entry) => entry.q && entry.a);
+  if (entries.length === 0) {
+    return "";
+  }
+  const intro = portableToPlain(section?.intro);
+  const questionTag = withHeading ? "h3" : "h2";
+  const heading =
+    withHeading && section?.title
+      ? `<h2>${escapeHtml(section.title)}</h2>`
+      : "";
+  return `<section>
+      ${heading}
+      ${intro ? `<p>${escapeHtml(intro)}</p>` : ""}
+      ${entries
+        .map(
+          (entry) =>
+            `<${questionTag}>${escapeHtml(entry.q)}</${questionTag}><p>${escapeHtml(entry.a)}</p>`
+        )
+        .join("")}
+    </section>`;
+};
+
+const insuranceFaqsPage = (doc: InsuranceFaqsDoc | null): PageMeta => {
+  const faq = faqPageSchema([
+    ...(doc?.claimsFaq?.items ?? []),
+    ...(doc?.supplementsFaq?.items ?? []),
+  ]);
+  return {
+    bodyHtml: `<main>
+      <h1>${escapeHtml(cmsText(doc?.claimsFaq?.title, "Insurance claim FAQ"))}</h1>
+      ${faqSectionHtml(doc?.claimsFaq, { withHeading: false })}
+      ${faqSectionHtml(doc?.supplementsFaq, { withHeading: true })}
+    </main>`,
+    description: cmsText(
+      doc?.seoDescription,
+      INSURANCE_FAQS_DEFAULT_DESCRIPTION
+    ),
+    jsonLd: faq ? [faq] : [],
+    route: "/insurance-faqs",
+    title: cmsText(doc?.seoTitle, INSURANCE_FAQS_DEFAULT_TITLE),
+  };
+};
+
+const roofInspectionPage = (doc: RoofInspectionDoc | null): PageMeta => {
+  const section = doc?.roofInspection;
+  const heading = [
+    cmsText(section?.titleLine1, "The"),
+    cmsText(section?.titleLine2, "Inspection."),
+  ].join(" ");
+  const subtitle = cmsText(
+    section?.subtitle,
+    "Seven things I check on every roof."
+  );
+  const checks = (section?.hotspots ?? [])
+    .map((spot) => {
+      const name = (spot.calloutTitle || spot.label || "").trim();
+      if (!name) {
+        return "";
+      }
+      const body = portableToPlain(spot.calloutBody);
+      return `<li><strong>${escapeHtml(name)}</strong>${body ? `: ${escapeHtml(body)}` : ""}</li>`;
+    })
+    .filter(Boolean)
+    .join("");
+  return {
+    bodyHtml: `<main>
+      <h1>${escapeHtml(heading)} ${escapeHtml(subtitle)}</h1>
+      ${section?.lede ? `<p>${escapeHtml(section.lede)}</p>` : ""}
+      ${checks ? `<ol>${checks}</ol>` : ""}
+    </main>`,
+    description: cmsText(
+      doc?.seoDescription,
+      ROOF_INSPECTION_DEFAULT_DESCRIPTION
+    ),
+    jsonLd: [],
+    route: "/roof-inspection",
+    title: cmsText(doc?.seoTitle, ROOF_INSPECTION_DEFAULT_TITLE),
   };
 };
 
@@ -443,9 +633,15 @@ const main = async (): Promise<void> => {
     return;
   }
 
-  const { posts, home } = await fetchSanity();
+  const { articlesPage, home, insuranceFaqs, posts, roofInspection } =
+    await fetchSanity();
 
-  const pages: PageMeta[] = [homePage(home), articlesIndexPage(posts)];
+  const pages: PageMeta[] = [
+    homePage(home),
+    articlesIndexPage(posts, articlesPage),
+    insuranceFaqsPage(insuranceFaqs),
+    roofInspectionPage(roofInspection),
+  ];
   for (const post of posts) {
     const page = articlePage(post);
     if (page) {

@@ -129,7 +129,12 @@ kbd {
  * colors onto the --backend-* tokens (which already handle light + dark).
  */
 .backend-theme .site-nav-vt {
-  background-color: var(--theme-palette-granite-950);
+  /* The nav sets a white background inline, so this needs !important. */
+  background-color: color-mix(
+    in oklch,
+    var(--backend-page-soft) 88%,
+    transparent
+  ) !important;
   backdrop-filter: blur(20px);
   box-shadow: 0 1px 0 var(--backend-border) !important;
 }
@@ -159,6 +164,19 @@ kbd {
 
 .backend-theme .site-nav-menu-link {
   color: var(--backend-text) !important;
+}
+
+/*
+ * Every nav design (Nav and the A/B variants) sets its colors inline, so
+ * on backend routes force them onto the backend tokens. Backend routes hide
+ * the CTA, so no filled button needs its own text color here.
+ */
+.backend-theme .site-nav-vt :is(a, button, span) {
+  color: var(--backend-text) !important;
+}
+
+.backend-theme .site-nav-vt [role="menu"] {
+  background: var(--backend-surface) !important;
 }
 
 /*

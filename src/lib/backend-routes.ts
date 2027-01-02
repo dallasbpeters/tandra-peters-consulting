@@ -27,6 +27,7 @@ const normalizePathname = (pathname: string): string => {
 export const backendNavItems: NavItem[] = [
   { href: "/desk", name: "Desk" },
   { href: "/calendar", name: "Calendar" },
+  { href: "/desk/ceremony", name: "Ceremonies" },
   { href: "/seo", name: "SEO" },
   { href: "/report", name: "Reports" },
   { href: "/videos", name: "Videos" },

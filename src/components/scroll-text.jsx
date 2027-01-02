@@ -86,6 +86,7 @@ function VelocityText(props) {
     velocityMapping,
     fontSize,
     textColor,
+    backgroundColor,
     style,
   } = props || {};
   const copyRef = useRef(null);
@@ -138,9 +139,16 @@ function VelocityText(props) {
   for (let index = 0; index < numCopies; index += 1) {
     spans.push(
       <span
+        // Copies after the first only exist to fill the loop; hide them from
+        // screen readers so the text is announced once.
+        aria-hidden={index === 0 ? undefined : true}
         key={index}
         ref={index === 0 ? copyRef : null}
         style={{
+          // Repeat the band colour on the text itself: the copies run wider
+          // than the viewport, and contrast checkers (axe/Lighthouse) then
+          // miss the section background and test white text on the page bg.
+          backgroundColor,
           color: resolvedTextColor,
           flexShrink: 0,
           fontSize: fontSize || "24px",
@@ -209,6 +217,7 @@ export default function ScrollVelocity(props) {
     output: [velocityOutputMin, velocityOutputMax],
   };
   const directionMultiplier = direction === "left" ? 1 : -1;
+  const backgroundColor = style.backgroundColor ?? theme.colors.everglade;
 
   return (
     <section
@@ -217,7 +226,7 @@ export default function ScrollVelocity(props) {
       role="marquee"
       style={{
         alignItems: "center",
-        backgroundColor: theme.colors.everglade,
+        backgroundColor,
         color: theme.colors.white,
         display: "flex",
         height: 80,
@@ -237,6 +246,7 @@ export default function ScrollVelocity(props) {
 
         return (
           <VelocityText
+            backgroundColor={backgroundColor}
             baseVelocity={finalVelocity}
             damping={damping}
             fontSize={fontSize}

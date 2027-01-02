@@ -31,12 +31,12 @@ export const RoofInspections = () => {
   const seoTitle =
     typeof pageData?.seoTitle === "string" && pageData.seoTitle.trim()
       ? pageData.seoTitle
-      : "Tandra Peters | Roofing Consultant | Austin, TX";
+      : "Roof Inspection | Tandra Peters";
   const seoDescription =
     typeof pageData?.seoDescription === "string" &&
     pageData.seoDescription.trim()
       ? pageData.seoDescription
-      : "Birdcreek Roofing consultant in Austin for roof assessments, insurance claim advocacy, and project oversight—one team from consultation through Texas installation.";
+      : "Walk through the seven places I check on every residential roof — ridge, field shingles, underlayment, sheathing, drip edge, and soffit & fascia.";
   const socialShare = page?.socialShare ?? homeSocialShare ?? undefined;
   usePageMetadata({
     description: seoDescription,
@@ -66,7 +66,11 @@ export const RoofInspections = () => {
   return (
     <SitePageChrome>
       <SeoStructuredData />
-      <HomeRoofInspection chapters={chapters} roofInspection={roofInspection} />
+      <HomeRoofInspection
+        chapters={chapters}
+        headingLevel="h1"
+        roofInspection={roofInspection}
+      />
       {socialShare ? (
         <Suspense fallback={null}>
           <SocialShareBar {...mapSocialShareProps(socialShare)} />

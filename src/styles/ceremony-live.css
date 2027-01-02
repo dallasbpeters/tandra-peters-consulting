@@ -1,0 +1,730 @@
+/* Live ceremony editor: the 8.5 × 11 page is the editor. Sits on top of
+   ceremony.css and reuses its tokens (--ceremony-*) and document styles. */
+
+/* ---------- Canvas and page ---------- */
+
+.live-canvas {
+  display: grid;
+  gap: var(--theme-spacing-sm);
+  justify-items: center;
+  padding-block: var(--theme-spacing-md) var(--theme-spacing-xxl);
+}
+
+.live-canvas > * {
+  box-sizing: border-box;
+  width: min(8.5in, 100%);
+}
+
+.live-canvas__bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+  align-items: center;
+  justify-content: space-between;
+}
+
+.live-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--theme-spacing-sm) var(--theme-spacing-md);
+  align-items: center;
+  padding: 0;
+  background: transparent;
+  border: 0;
+}
+
+.live-sheet {
+  position: relative;
+  width: min(8.5in, 100%);
+  min-height: 11in;
+  margin: 0;
+  font-family: "Hanken Grotesk Variable", "Hanken Grotesk", sans-serif;
+  border: 0;
+  border-radius: 2px;
+  box-shadow:
+    0 1px 2px color-mix(in oklch, var(--ceremony-shadow-color) 12%, transparent),
+    0 8px 28px
+      color-mix(in oklch, var(--ceremony-shadow-color) 10%, transparent);
+}
+
+.live-sheet__hint {
+  margin: 0 0 var(--theme-spacing-lg);
+  font-size: 0.8125rem;
+  color: var(--ceremony-muted);
+}
+
+.live-doc {
+  max-width: none;
+}
+
+/* ---------- Cover ---------- */
+
+.live-cover {
+  position: relative;
+}
+
+.live-cover__edit {
+  display: inline-flex;
+  gap: var(--theme-spacing-xs);
+  align-items: center;
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  margin-top: var(--theme-spacing-sm);
+  font: inherit;
+  font-size: 0.8125rem;
+  color: var(--ceremony-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 1px dashed var(--ceremony-line-strong);
+  border-radius: var(--theme-radius-small);
+}
+
+.live-cover__edit:hover {
+  color: var(--ceremony-ink);
+  border-style: solid;
+}
+
+/* ---------- Sections ---------- */
+
+.live-section {
+  position: relative;
+  break-inside: auto;
+}
+
+.live-section.is-skipped > :not(.live-rail) {
+  opacity: 0.45;
+}
+
+.live-section__skipped {
+  margin: 0 0 0.3em;
+  font-size: 0.7em;
+  font-weight: 600;
+  color: var(--ceremony-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.live-section .ceremony-doc__section-head {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+
+.live-section .ceremony-doc__section-head h2 {
+  flex: 1;
+  min-width: 0;
+}
+
+/* Section tools sit in the left page margin and show on hover or focus. */
+.live-rail {
+  position: absolute;
+  top: 0;
+  left: calc(-0.75in + 6px);
+  display: grid;
+  gap: 2px;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.live-section:hover > .live-rail,
+.live-section:focus-within > .live-rail,
+.live-rail.is-confirming {
+  opacity: 1;
+}
+
+.live-rail button {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  color: var(--ceremony-muted);
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: var(--theme-radius-small);
+}
+
+.live-rail button:hover:not(:disabled) {
+  color: var(--ceremony-ink);
+  background: var(--ceremony-hover);
+}
+
+.live-rail button:disabled {
+  cursor: default;
+  opacity: 0.3;
+}
+
+.live-rail button.is-danger:hover {
+  color: var(--ceremony-danger);
+}
+
+.live-rail button[aria-pressed="true"] {
+  color: var(--ceremony-ink);
+}
+
+.live-rail.is-confirming {
+  z-index: 3;
+  display: flex;
+  gap: var(--theme-spacing-sm);
+  align-items: center;
+  width: max-content;
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  font-size: 0.8125rem;
+  background: var(--ceremony-surface);
+  border: 1px solid var(--ceremony-line);
+  border-radius: var(--theme-radius-medium);
+  box-shadow: 0 6px 20px
+    color-mix(in oklch, var(--ceremony-shadow-color) 18%, transparent);
+}
+
+.live-rail.is-confirming button {
+  width: auto;
+  height: auto;
+  padding: var(--theme-spacing-xs) var(--theme-spacing-sm);
+  font-size: 0.8125rem;
+}
+
+/* Speaker and minutes: look like the printed meta line, edit in place. */
+.live-meta {
+  flex: none;
+  align-items: center;
+  padding-top: 0.45em;
+}
+
+.live-meta input {
+  padding: 1px 3px;
+  font: inherit;
+  color: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  background: transparent;
+  border: 0;
+  border-radius: 3px;
+}
+
+.live-meta input:hover {
+  background: var(--ceremony-hover);
+}
+
+.live-meta input:focus {
+  color: var(--ceremony-ink);
+  background: var(--ceremony-sunken);
+  outline: 1px solid var(--ceremony-line-strong);
+}
+
+.live-meta input::placeholder {
+  color: var(--ceremony-line-strong);
+}
+
+.live-meta__speaker {
+  min-width: 7ch;
+  field-sizing: content;
+  text-align: right;
+}
+
+.live-meta__minutes {
+  display: inline-flex;
+  gap: 0.3em;
+  align-items: center;
+}
+
+.live-meta__minutes input {
+  width: 4ch;
+  text-align: right;
+  appearance: textfield;
+}
+
+.live-meta__minutes input::-webkit-inner-spin-button,
+.live-meta__minutes input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.live-cue {
+  display: flex;
+  gap: 0.4em;
+  align-items: baseline;
+}
+
+.live-cue > strong {
+  flex: none;
+  font-style: normal;
+}
+
+.live-cue > .live-block {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---------- Editable blocks ---------- */
+
+.live-block {
+  position: relative;
+}
+
+.live-block__text {
+  min-height: 1.6em;
+  margin-inline: -4px;
+  padding-inline: 4px;
+  white-space: pre-wrap;
+  border-radius: 3px;
+  outline: none;
+  transition: background 120ms ease;
+}
+
+.live-block__text:hover {
+  background: color-mix(in oklch, var(--ceremony-ink) 3%, transparent);
+}
+
+.live-block__text:focus {
+  background: color-mix(in oklch, var(--ceremony-chip) 45%, transparent);
+}
+
+.live-block__text p {
+  margin: 0;
+}
+
+.live-block.is-body .live-block__text p + p {
+  margin-top: 0.7em;
+}
+
+.live-block__text .is-editor-empty:first-child::before {
+  float: left;
+  height: 0;
+  color: var(--ceremony-line-strong);
+  pointer-events: none;
+  content: attr(data-placeholder);
+}
+
+.live-block__text .ceremony-doc__var {
+  padding: 0 2px;
+  margin: 0 1px;
+  cursor: default;
+  background: color-mix(in oklch, var(--ceremony-chip) 70%, transparent);
+  border-radius: 3px;
+}
+
+.live-block__text .ceremony-doc__var.is-missing {
+  background: var(--ceremony-warn-soft);
+}
+
+.live-block__text .ceremony-doc__var.is-unknown {
+  text-decoration: underline wavy var(--ceremony-danger) 1px;
+  background: transparent;
+}
+
+.live-block__text .ProseMirror-selectednode {
+  outline: 2px solid var(--ceremony-focus);
+}
+
+/* The AI sparkle sits in the right page margin, level with its block. */
+.live-block > .ceremony-ai > .ceremony-ai__actions {
+  top: 0;
+  right: calc(-0.75in + 8px);
+  bottom: auto;
+  display: flex;
+  flex-direction: column;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.live-block:hover > .ceremony-ai > .ceremony-ai__actions,
+.live-block:focus-within > .ceremony-ai > .ceremony-ai__actions,
+.live-block > .ceremony-ai:has(.is-open) > .ceremony-ai__actions,
+.live-block > .ceremony-ai:has([aria-label^="Undo"]) > .ceremony-ai__actions {
+  opacity: 1;
+}
+
+.live-block > .ceremony-ai > .ceremony-ai__form {
+  top: calc(100% + 4px);
+  right: 0;
+  z-index: 6;
+  font-size: 0.9375rem;
+  font-style: normal;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: normal;
+}
+
+.live-block.is-title .ceremony-ai__button,
+.live-block.is-cue .ceremony-ai__button {
+  width: 24px;
+  height: 24px;
+}
+
+/* ---------- Other people ---------- */
+
+.live-caret {
+  position: relative;
+  margin-inline: -1px;
+  word-break: normal;
+  pointer-events: none;
+  border-left: 2px solid;
+}
+
+.live-caret__label {
+  position: absolute;
+  top: -1.5em;
+  left: -2px;
+  padding: 1px 5px;
+  font-family: system-ui, sans-serif;
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: 1.4;
+  color: #fff;
+  text-transform: none;
+  letter-spacing: normal;
+  white-space: nowrap;
+  user-select: none;
+  border-radius: 3px 3px 3px 0;
+}
+
+.live-people {
+  display: flex;
+  padding: 0;
+  margin: 0;
+  list-style: none;
+}
+
+.live-people li {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  color: #fff;
+  background: var(--ceremony-muted);
+  border: 2px solid var(--ceremony-surface);
+  border-radius: 999px;
+}
+
+.live-people li:first-child {
+  margin-left: 0;
+}
+
+/* ---------- @ menu (appended to <body>, so it uses backend tokens) ---------- */
+
+.live-mention {
+  position: fixed;
+  z-index: 1000;
+  display: grid;
+  min-width: 11rem;
+  padding: 4px;
+  font-family: system-ui, sans-serif;
+  font-size: 0.875rem;
+  color: var(--backend-text, #1d1f1c);
+  background: var(--backend-surface, #fff);
+  border: 1px solid var(--backend-border, #ddd);
+  border-radius: 8px;
+  box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+}
+
+.live-mention__item {
+  padding: 6px 10px;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0;
+  border-radius: 5px;
+}
+
+.live-mention__item[aria-selected="true"],
+.live-mention__item:hover {
+  background: color-mix(in oklch, currentcolor 10%, transparent);
+}
+
+.live-mention__empty {
+  padding: 6px 10px;
+  margin: 0;
+  opacity: 0.6;
+}
+
+/* ---------- Add a section ---------- */
+
+.live-add {
+  display: flex;
+  gap: var(--theme-spacing-sm);
+  align-items: flex-end;
+  padding-top: var(--theme-spacing-md);
+  margin: 0 0 1.6em;
+  font-size: 0.9375rem;
+  border-top: 1px dashed var(--ceremony-line-strong);
+}
+
+.live-add .ceremony-select {
+  flex: 1;
+  max-width: 18rem;
+}
+
+/* ---------- Details panel ---------- */
+
+.live-details__grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--theme-spacing-md);
+  padding: var(--theme-spacing-md) var(--theme-spacing-lg)
+    var(--theme-spacing-lg);
+}
+
+.live-details__wide {
+  grid-column: 1 / -1;
+}
+
+.live-details textarea {
+  min-height: 6rem;
+  field-sizing: content;
+}
+
+.live-link {
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+/* ---------- Touch: tools stay visible (no hover) ---------- */
+
+@media (pointer: coarse) {
+  .live-rail,
+  .live-block > .ceremony-ai > .ceremony-ai__actions {
+    opacity: 1;
+  }
+}
+
+/* ---------- Narrow screens: no page margins to hold the tools ---------- */
+
+@media (width <= 960px) {
+  .live-sheet {
+    padding: 0.5in 0.5in 0.75in 0.6in;
+  }
+
+  .live-rail {
+    left: calc(-0.6in + 4px);
+  }
+
+  .live-block > .ceremony-ai > .ceremony-ai__actions {
+    right: calc(-0.5in + 4px);
+  }
+}
+
+@media (width <= 760px) {
+  .live-canvas {
+    padding-top: var(--theme-spacing-sm);
+  }
+
+  .live-sheet {
+    min-height: 0;
+    padding: var(--theme-spacing-lg) var(--theme-spacing-md);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .live-canvas > .live-sheet {
+    width: calc(100% + var(--theme-spacing-lg) * 2);
+    margin-inline: calc(var(--theme-spacing-lg) * -1);
+  }
+
+  /* Tools become a row above the section while it is being edited. */
+  .live-rail {
+    position: static;
+    display: none;
+    grid-auto-flow: column;
+    justify-content: start;
+    margin: 0 0 0.4em;
+    opacity: 1;
+  }
+
+  .live-section:focus-within > .live-rail,
+  .live-rail.is-confirming {
+    display: flex;
+  }
+
+  .live-rail.is-confirming {
+    flex-wrap: wrap;
+    width: auto;
+  }
+
+  /* The sparkle moves inside the block, at its end. */
+  .live-block__text {
+    padding-inline-end: 30px;
+  }
+
+  .live-block > .ceremony-ai > .ceremony-ai__actions {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    opacity: 1;
+  }
+
+  .live-section .ceremony-doc__section-head {
+    flex-direction: column;
+    gap: 0;
+  }
+
+  .live-meta {
+    padding-top: 0;
+  }
+
+  .live-meta__speaker {
+    text-align: left;
+  }
+
+  .live-details__grid {
+    grid-template-columns: minmax(0, 1fr);
+    padding: var(--theme-spacing-md);
+  }
+
+  .live-toolbar__details span {
+    display: none;
+  }
+
+  .live-shell .ceremony-toolbar {
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto auto auto;
+  }
+
+  .live-shell .ceremony-toolbar__print span {
+    display: none;
+  }
+}
+
+/* ---------- Color dots, highlight bar, cue lines ---------- */
+
+.live-swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  background: var(--ceremony-tag, var(--ceremony-surface));
+  border: 1.5px solid var(--ceremony-tag-ink, var(--ceremony-line-strong));
+  border-radius: 50%;
+}
+
+.live-swatch.is-none {
+  background: linear-gradient(
+    135deg,
+    transparent 45%,
+    var(--ceremony-line-strong) 45% 55%,
+    transparent 55%
+  );
+}
+
+/* A color picker as a dropdown (color-menu.tsx). */
+.live-color-menu__trigger {
+  display: inline-flex;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 6px;
+  font: inherit;
+  font-size: 0.8125rem;
+  font-style: normal;
+  color: var(--ceremony-ink, #1f211e);
+  cursor: pointer;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: var(--theme-radius-small);
+}
+
+.live-color-menu__trigger:hover,
+.live-color-menu[open] .live-color-menu__trigger {
+  background: var(--ceremony-hover, #f1efe8);
+  border-color: var(--ceremony-line, #d8d6cc);
+}
+
+.live-color-menu__trigger:focus-visible {
+  outline: 2px solid var(--ceremony-focus, #2f7d5b);
+  outline-offset: 2px;
+}
+
+.live-color-menu wa-dropdown-item {
+  font-size: 0.875rem;
+  font-style: normal;
+}
+
+.live-color-menu__picked {
+  display: inline-flex;
+  color: var(--ceremony-ink, #1f211e);
+}
+
+/* The rail and cue menus show on hover or focus, and stay while open. */
+.live-section:has(.live-color-menu[open]) > .live-rail {
+  opacity: 1;
+}
+
+.live-cue > .live-color-menu {
+  flex: none;
+  align-self: center;
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.live-cue:hover > .live-color-menu,
+.live-cue:focus-within > .live-color-menu,
+.live-cue > .live-color-menu[open] {
+  opacity: 1;
+}
+
+/* A selection in the script: marker colors float above it. */
+.live-highlight-bar {
+  position: fixed;
+  z-index: 50;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  background: var(--ceremony-surface, #fff);
+  border: 1px solid var(--ceremony-line, #d8d6cc);
+  border-radius: var(--theme-radius-medium);
+  box-shadow: 0 6px 20px
+    color-mix(in oklch, var(--ceremony-shadow-color, #1f211e) 18%, transparent);
+  transform: translate(-50%, -100%);
+}
+
+.live-highlight-bar .live-color-menu__trigger {
+  padding: 4px 8px;
+}
+
+/* A cue line inside the script. */
+.live-block.is-body .live-cue-line {
+  display: flex;
+  gap: 0.5em;
+  align-items: baseline;
+  margin: 0.7em 0;
+}
+
+.live-cue-line__tools {
+  display: inline-flex;
+  flex: none;
+  gap: 0.5em;
+  align-items: center;
+  font-style: normal;
+  user-select: none;
+}
+
+.live-cue-line__tools .live-color-menu {
+  opacity: 0;
+  transition: opacity 120ms ease;
+}
+
+.live-cue-line:hover .live-color-menu,
+.live-cue-line:focus-within .live-color-menu,
+.live-cue-line__tools .live-color-menu[open] {
+  opacity: 1;
+}
+
+.live-cue-line__text {
+  flex: 1;
+  min-width: 0;
+}
+
+@media (pointer: coarse) {
+  .live-cue > .live-color-menu,
+  .live-cue-line__tools .live-color-menu {
+    opacity: 1;
+  }
+}

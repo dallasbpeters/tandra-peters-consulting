@@ -255,6 +255,8 @@ export interface FaqItem {
 export interface FaqProps {
   /** Background color of the section. Defaults to `theme.colors.paper`. Pass `"transparent"` to inherit the page background. */
   backgroundColor?: string;
+  /** Heading element for the title. Use `"h1"` when the FAQ is the page's main heading. Defaults to `"h2"`. */
+  headingLevel?: "h1" | "h2";
   /** When false, skips FAQPage JSON-LD (use when multiple FAQ blocks share one page). */
   includeJsonLd?: boolean;
   intro?: RichTextSource;

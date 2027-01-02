@@ -111,18 +111,21 @@ describe("required print resolution", () => {
 });
 
 describe("provider front creative resolution", () => {
-  it.each(SIZES)("authors the %s front at ≥ the 300 DPI minimum", (size) => {
-    const { ok, html } = buildStructuredFrontHtml(
-      heroFrontConfig(),
-      frontBleedBoxIn(size)
-    );
-    expect(ok).toBeTruthy();
-    const box = bodyBoxIn(html ?? "");
-    const widthPx = box.widthIn * PRINT_DPI;
-    const heightPx = box.heightIn * PRINT_DPI;
-    expect(widthPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].widthPx);
-    expect(heightPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].heightPx);
-  });
+  it.each(SIZES)(
+    "authors the %s front at ≥ the 300 DPI minimum",
+    (size: (typeof SIZES)[number]) => {
+      const { ok, html } = buildStructuredFrontHtml(
+        heroFrontConfig(),
+        frontBleedBoxIn(size)
+      );
+      expect(ok).toBeTruthy();
+      const box = bodyBoxIn(html ?? "");
+      const widthPx = box.widthIn * PRINT_DPI;
+      const heightPx = box.heightIn * PRINT_DPI;
+      expect(widthPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].widthPx);
+      expect(heightPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].heightPx);
+    }
+  );
 
   it("pulls the hero photo at print width, never a low-res thumbnail", () => {
     const front =
@@ -148,17 +151,20 @@ describe("provider front creative resolution", () => {
 });
 
 describe("provider back creative resolution", () => {
-  it.each(SIZES)("authors the %s back at ≥ the 300 DPI minimum", (size) => {
-    // The back is HTML the provider rasterizes at 300 DPI, so its authored
-    // trim+bleed inches × 300 must also clear the minimum — a trim-only back
-    // (2700 px wide for 6x9) would fall short of the 2775 px requirement.
-    const html = buildPostcardBackHtml(backContent(size));
-    const box = bodyBoxIn(html);
-    const widthPx = box.widthIn * PRINT_DPI;
-    const heightPx = box.heightIn * PRINT_DPI;
-    expect(widthPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].widthPx);
-    expect(heightPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].heightPx);
-  });
+  it.each(SIZES)(
+    "authors the %s back at ≥ the 300 DPI minimum",
+    (size: (typeof SIZES)[number]) => {
+      // The back is HTML the provider rasterizes at 300 DPI, so its authored
+      // trim+bleed inches × 300 must also clear the minimum — a trim-only back
+      // (2700 px wide for 6x9) would fall short of the 2775 px requirement.
+      const html = buildPostcardBackHtml(backContent(size));
+      const box = bodyBoxIn(html);
+      const widthPx = box.widthIn * PRINT_DPI;
+      const heightPx = box.heightIn * PRINT_DPI;
+      expect(widthPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].widthPx);
+      expect(heightPx).toBeGreaterThanOrEqual(EXPECTED_MIN_PX[size].heightPx);
+    }
+  );
 
   it("fills the full-bleed artboard so no unpainted edge survives the cut", () => {
     const html = buildPostcardBackHtml(backContent("6x9"));

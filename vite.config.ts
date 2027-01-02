@@ -16,6 +16,7 @@ import { viteContentCalendarApi } from "./plugins/vite-content-calendar-api";
 import { viteDeskAreaIntelApi } from "./plugins/vite-desk-area-intel-api";
 import { viteDeskBoardApi } from "./plugins/vite-desk-board-api";
 import { viteDeskCaptureApi } from "./plugins/vite-desk-capture-api";
+import { viteDeskCeremonyApi } from "./plugins/vite-desk-ceremony-api";
 import { viteDeskDirectMailApi } from "./plugins/vite-desk-direct-mail-api";
 import { viteDeskHomesApi } from "./plugins/vite-desk-homes-api";
 import { viteDeskPlanApi } from "./plugins/vite-desk-plan-api";
@@ -38,6 +39,7 @@ import { viteUnsplashApi } from "./plugins/vite-unsplash-api";
 import { viteWhiteboardDrawingApi } from "./plugins/vite-whiteboard-drawing-api";
 import { viteWhiteboardVoiceoverApi } from "./plugins/vite-whiteboard-voiceover-api";
 import { viteWorkflowSaveApi } from "./plugins/vite-workflow-save-api";
+import { isLoopbackOrigin } from "./server/seo/businessInfo";
 
 // oxlint-disable-next-line require-unicode-regexp
 const TRAILING_SLASH_RE = /\/$/;
@@ -52,10 +54,26 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, ".", "");
   const defaultSiteUrl =
     mode === "development" ? "http://localhost:3001" : "https://www.tandra.me";
+  /**
+   * A loopback VITE_SITE_URL (localhost, 127.0.0.1, 0.0.0.0, [::1]) is only
+   * honoured in development. In any build it is ignored so canonical / OG /
+   * JSON-LD URLs can never point at a dev machine.
+   */
+  const envSiteUrl = env.VITE_SITE_URL?.trim() ?? "";
+  const ignoreEnvSiteUrl =
+    mode !== "development" && isLoopbackOrigin(envSiteUrl);
+  if (ignoreEnvSiteUrl) {
+    console.warn(
+      `[vite] Ignoring loopback VITE_SITE_URL "${envSiteUrl}" in ${mode} mode; using ${defaultSiteUrl}.`
+    );
+    // Also stop the client bundle (`import.meta.env.VITE_SITE_URL`) and
+    // post-build scripts that read process.env from seeing the bad value.
+    process.env.VITE_SITE_URL = defaultSiteUrl;
+  }
   /** Canonical site origin for OG/Twitter meta in `index.html` (`%SITE_URL%`). */
-  const siteUrl = (env.VITE_SITE_URL || defaultSiteUrl)
-    .trim()
-    .replace(TRAILING_SLASH_RE, "");
+  const siteUrl = (
+    ignoreEnvSiteUrl ? defaultSiteUrl : envSiteUrl || defaultSiteUrl
+  ).replace(TRAILING_SLASH_RE, "");
 
   /**
    * Origin only (e.g. https://www.tandra.me). Strips `/api/contact` if pasted by
@@ -138,6 +156,7 @@ export default defineConfig(({ mode }) => {
     viteAdVersionsApi(env) as unknown as PluginOption,
     viteDeskAreaIntelApi(env) as unknown as PluginOption,
     viteDeskBoardApi(env) as unknown as PluginOption,
+    viteDeskCeremonyApi(env) as unknown as PluginOption,
     viteDeskCaptureApi(env) as unknown as PluginOption,
     viteDeskDirectMailApi(env) as unknown as PluginOption,
     viteDeskHomesApi(env) as unknown as PluginOption,
@@ -207,7 +226,8 @@ export default defineConfig(({ mode }) => {
       hmr: process.env.DISABLE_HMR !== "true",
       watch: {
         // Sanity Studio runs its own Vite on :3333 — don't cross-trigger site reloads/HMR.
-        ignored: ["**/studio-tandra-peters/**"],
+        // .rm-vault holds agent session logs that change on every step.
+        ignored: ["**/studio-tandra-peters/**", "**/.rm-vault/**"],
       },
       ...(Object.keys(devProxy).length > 0 ? { proxy: devProxy } : {}),
     },

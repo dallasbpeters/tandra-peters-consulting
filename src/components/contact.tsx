@@ -13,6 +13,7 @@ import type React from "react";
 import { useState } from "react";
 
 import { CONTACT_SERVICE_OPTIONS } from "../../contactServiceOptions";
+import { setInitialComboboxExpanded } from "../lib/mapbox-autofill-a11y";
 import { layoutClass } from "../styles/layout-classes";
 import { mix, theme } from "../theme";
 import type { ContactProps } from "../types";
@@ -617,6 +618,7 @@ export const Contact = ({
                       name="property-address"
                       onChange={(ev) => setPropertyAddress(ev.target.value)}
                       placeholder="123 Main St, Austin, TX"
+                      ref={setInitialComboboxExpanded}
                       style={addressInputStyle}
                       type="text"
                       value={propertyAddress}
