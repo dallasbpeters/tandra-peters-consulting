@@ -1,3 +1,5 @@
+import WaDropdownItem from "@awesome.me/webawesome/dist/react/dropdown-item/index.js";
+import WaDropdown from "@awesome.me/webawesome/dist/react/dropdown/index.js";
 import WaOption from "@awesome.me/webawesome/dist/react/option/index.js";
 import WaSelect from "@awesome.me/webawesome/dist/react/select/index.js";
 import type { LiveblocksYjsProvider } from "@liveblocks/yjs";
@@ -116,6 +118,66 @@ const Block = ({
   );
 };
 
+/**
+ * Adds a new section of a type at an index (the end by default), then
+ * scrolls to it and puts the caret in its script.
+ */
+const addSectionAt = (doc: Y.Doc, type: string, index?: number) => {
+  const section = createSection(type);
+  insertSection(doc, section, index);
+  requestAnimationFrame(() => {
+    const element = document.querySelector(
+      `#section-${CSS.escape(section.id)}`
+    );
+    element?.scrollIntoView({ behavior: "smooth", block: "center" });
+    element
+      ?.querySelector<HTMLElement>(".live-block.is-body [contenteditable]")
+      ?.focus();
+  });
+};
+
+/** A + button that lists the section types and adds one below this one. */
+const AddBelowMenu = ({
+  doc,
+  index,
+  label,
+}: {
+  doc: Y.Doc;
+  index: number;
+  label: string;
+}) => (
+  <WaDropdown
+    className="live-color-menu live-add-menu"
+    onWaSelect={(event) => {
+      const { item } = event.detail;
+      // React sets `value` as a property, so read the property.
+      const type =
+        "value" in item && typeof item.value === "string" ? item.value : "";
+      if (type) {
+        addSectionAt(doc, type, index + 1);
+      }
+    }}
+    placement="bottom-end"
+    size="small"
+  >
+    <button
+      aria-label={`Add a section below ${label}`}
+      // Pressing the button must not take the caret out of the text.
+      onMouseDown={(event) => event.preventDefault()}
+      slot="trigger"
+      title="Add a section below"
+      type="button"
+    >
+      <Plus aria-hidden height={16} width={16} />
+    </button>
+    {SECTION_TYPES.map((key) => (
+      <WaDropdownItem key={key} value={key}>
+        {SECTION_CATALOG[key]?.label}
+      </WaDropdownItem>
+    ))}
+  </WaDropdown>
+);
+
 const SectionRail = ({
   context,
   index,
@@ -216,6 +278,7 @@ const SectionRail = ({
         trigger={<Palette aria-hidden height={16} width={16} />}
         value={section.color}
       />
+      <AddBelowMenu doc={doc} index={index} label={label} />
       <button
         aria-label={`Duplicate ${label}`}
         onClick={duplicate}
@@ -344,19 +407,7 @@ const LiveSection = ({
 
 const AddSection = ({ doc }: { doc: Y.Doc }) => {
   const [type, setType] = useState("reading");
-  const add = () => {
-    const section = createSection(type);
-    insertSection(doc, section);
-    requestAnimationFrame(() => {
-      const element = document.querySelector(
-        `#section-${CSS.escape(section.id)}`
-      );
-      element?.scrollIntoView({ behavior: "smooth", block: "center" });
-      element
-        ?.querySelector<HTMLElement>(".live-block.is-body [contenteditable]")
-        ?.focus();
-    });
-  };
+  const add = () => addSectionAt(doc, type);
   return (
     <div className="live-add">
       <WaSelect

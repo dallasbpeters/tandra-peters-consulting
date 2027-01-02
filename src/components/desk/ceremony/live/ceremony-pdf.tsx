@@ -77,10 +77,13 @@ Font.registerHyphenationCallback((word) => [word]);
 
 /** Body size in points, matching the page's A A A buttons. */
 const BODY_PT: Record<CeremonyFontSize, number> = {
-  large: 14,
-  regular: 12.5,
-  xlarge: 17,
+  large: 14.5,
+  regular: 12,
+  xlarge: 18,
 };
+
+/** Small labels (number, speaker, timing) grow with the body text. */
+const labelSize = (size: number): number => Math.max(8, size * 0.62);
 
 const INK = "#1f211e";
 const MUTED = "#6b6f68";
@@ -91,6 +94,10 @@ const POINTS_PER_INCH = 72;
 
 /** Page size and margins in points; `scale` shrinks cover and program type. */
 interface PaperSpec {
+  /** Body text in points for each text size button. */
+  bodyPt: Record<CeremonyFontSize, number>;
+  /** Tight spacing and no cover page, to use as few pages as it can. */
+  compact: boolean;
   footerBottom: number;
   marginBottom: number;
   marginTop: number;
@@ -101,14 +108,19 @@ interface PaperSpec {
 
 const PAPER: Record<CeremonyPaperSize, PaperSpec> = {
   "card-6x9": {
-    footerBottom: 22,
-    marginBottom: 52,
-    marginTop: 40,
-    marginX: 40,
+    // 10.5 pt is the smallest body text that still reads well aloud.
+    bodyPt: { large: 11.5, regular: 10.5, xlarge: 13 },
+    compact: true,
+    footerBottom: 16,
+    marginBottom: 40,
+    marginTop: 30,
+    marginX: 30,
     scale: 0.75,
     size: [6 * POINTS_PER_INCH, 9 * POINTS_PER_INCH],
   },
   letter: {
+    bodyPt: BODY_PT,
+    compact: false,
     footerBottom: 36,
     marginBottom: 80,
     marginTop: 64,
@@ -128,8 +140,6 @@ const styles = StyleSheet.create({
   body: {
     fontFamily: SERIF,
     fontWeight: 400,
-    lineHeight: 1.45,
-    marginBottom: 9,
   },
   centered: { alignItems: "center", textAlign: "center" },
   cue: {
@@ -233,10 +243,27 @@ const MarkedText = ({
   </>
 );
 
+/** A cue as a box in its own color: tint behind, a thick stripe, ink text. */
 const cueStyle = (color: CeremonyColor, size: number) => [
   styles.cue,
-  { borderLeftColor: COLOR_SWATCHES[color].ink, fontSize: size },
+  {
+    backgroundColor: COLOR_SWATCHES[color].tint,
+    borderLeftColor: COLOR_SWATCHES[color].ink,
+    borderLeftWidth: 3,
+    color: COLOR_SWATCHES[color].ink,
+    fontSize: size,
+    fontStyle: "normal" as const,
+    paddingBottom: 2,
+    paddingRight: 5,
+    paddingTop: 2,
+    paddingLeft: 6,
+  },
 ];
+
+/** The bold label that starts each cue. */
+const CueLabel = () => (
+  <Text style={{ fontWeight: 600, letterSpacing: 0.8 }}>CUE </Text>
+);
 
 const paragraphs = (text: string): string[] =>
   text
@@ -293,14 +320,22 @@ const Names = ({ ceremony, size }: { ceremony: Ceremony; size: number }) => (
   </View>
 );
 
+/** Spacing for one section, as multiples of the body size. */
+const sectionSpacing = (compact: boolean) =>
+  compact
+    ? { cueGap: 4, gap: 1.1, line: 1.32, paragraph: 0.42, title: 1.2 }
+    : { cueGap: 10, gap: 2, line: 1.45, paragraph: 0.72, title: 1.45 };
+
 const ScriptSection = ({
   ceremony,
+  compact,
   number,
   offset,
   section,
   size,
 }: {
   ceremony: Ceremony;
+  compact: boolean;
   number: number;
   offset: number | undefined;
   section: CeremonySection;
@@ -314,11 +349,18 @@ const ScriptSection = ({
     showTimings && offset !== undefined
       ? `${offset === 0 ? "Start" : formatMinutes(offset)}  ·  ${formatMinutes(section.minutes)}`
       : "";
+  const space = sectionSpacing(compact);
+  const cueSize = Math.max(9, size * 0.8);
+  const cueLook = (color: CeremonyColor) => [
+    ...cueStyle(color, cueSize),
+    compact ? { lineHeight: 1.22, marginBottom: space.cueGap } : {},
+  ];
 
   return (
+    // A section never splits across two pages.
     <View
       style={[
-        { marginBottom: size * 2 },
+        { marginBottom: size * space.gap },
         sectionColor
           ? {
               borderLeftColor: COLOR_SWATCHES[sectionColor].ink,
@@ -328,27 +370,37 @@ const ScriptSection = ({
             }
           : {},
       ]}
+      wrap={false}
     >
-      {/* Keep a heading with a few lines of what follows. */}
-      <View minPresenceAhead={size * 5} wrap={false}>
-        <View style={styles.sectionHead}>
-          <Text style={[styles.label, { color: ACCENT }]}>
+      <View>
+        <View style={[styles.sectionHead, compact ? { marginBottom: 2 } : {}]}>
+          <Text
+            style={[styles.label, { color: ACCENT, fontSize: labelSize(size) }]}
+          >
             {String(number).padStart(2, "0")}
             {speaker ? `   ${speaker}` : ""}
           </Text>
-          {timing ? <Text style={styles.label}>{timing}</Text> : null}
+          {timing ? (
+            <Text style={[styles.label, { fontSize: labelSize(size) }]}>
+              {timing}
+            </Text>
+          ) : null}
         </View>
-        <Text style={[styles.sectionTitle, { fontSize: size * 1.45 }]}>
+        <Text
+          style={[
+            styles.sectionTitle,
+            { fontSize: size * space.title },
+            compact ? { marginBottom: 4 } : {},
+          ]}
+        >
           {fill(section.title, ceremony)}
         </Text>
       </View>
       {showCues && cue ? (
         <Text
-          style={cueStyle(
-            colorOrNone(section.cueColor) || DEFAULT_CUE_COLOR,
-            size * 0.78
-          )}
+          style={cueLook(colorOrNone(section.cueColor) || DEFAULT_CUE_COLOR)}
         >
+          <CueLabel />
           {fill(cue, ceremony)}
         </Text>
       ) : null}
@@ -356,13 +408,25 @@ const ScriptSection = ({
         const key = `${index}-${block.text.slice(0, 16)}`;
         if (block.kind === "cue") {
           return showCues ? (
-            <Text key={key} style={cueStyle(block.color, size * 0.78)}>
+            <Text key={key} style={cueLook(block.color)}>
+              <CueLabel />
               <MarkedText ceremony={ceremony} text={block.text} />
             </Text>
           ) : null;
         }
         return (
-          <Text key={key} style={styles.body}>
+          <Text
+            key={key}
+            style={[
+              styles.body,
+              // Set the size here so the line height follows it.
+              {
+                fontSize: size,
+                lineHeight: space.line,
+                marginBottom: size * space.paragraph,
+              },
+            ]}
+          >
             <MarkedText ceremony={ceremony} text={block.text} />
           </Text>
         );
@@ -378,8 +442,8 @@ const ScriptPdf = ({
   ceremony: Ceremony;
   paper: PaperSpec;
 }) => {
-  const size = BODY_PT[ceremony.printSettings.fontSize];
-  const { scale } = paper;
+  const size = paper.bodyPt[ceremony.printSettings.fontSize];
+  const { compact, scale } = paper;
   const sections = ceremony.sections.filter((section) => section.enabled);
   const offsets = startOffsets(ceremony.sections);
   const names = coupleNames(ceremony) || ceremony.title;
@@ -393,51 +457,95 @@ const ScriptPdf = ({
     `${sections.length} parts`,
   ].filter(Boolean);
 
+  const place = [
+    when.filter(Boolean).join("  ·  ") || "[Date]",
+    orBlank(ceremony.venue, "Venue"),
+  ].join("  ·  ");
+
   return (
     <>
-      {/* Cover */}
-      <Page size={paper.size} style={[styles.page, pageStyle(paper)]}>
-        <View
-          style={[styles.centered, { flexGrow: 1, justifyContent: "center" }]}
-        >
-          <Text style={styles.label}>Ceremony script</Text>
-          <Ornament scale={scale} />
-          <Names ceremony={ceremony} size={40 * scale} />
-          <Ornament scale={scale} />
-          <Text
-            style={{ fontSize: 13 * scale, fontWeight: 400, lineHeight: 1.6 }}
+      {/* A card has no cover page: a short header starts the script. */}
+      {compact ? null : (
+        <Page size={paper.size} style={[styles.page, pageStyle(paper)]}>
+          <View
+            style={[styles.centered, { flexGrow: 1, justifyContent: "center" }]}
           >
-            {when.filter(Boolean).join("  ·  ") || "[Date]"}
-          </Text>
-          <Text
-            style={{
-              color: MUTED,
-              fontSize: 13 * scale,
-              fontStyle: "italic",
-              fontWeight: 300,
-              lineHeight: 1.6,
-            }}
-          >
-            {orBlank(ceremony.venue, "Venue")}
-          </Text>
-          <View style={[styles.centered, { marginTop: 48 * scale }]}>
-            {facts.map((fact) => (
-              <Text key={fact} style={[styles.label, { lineHeight: 2.2 }]}>
-                {fact}
-              </Text>
-            ))}
+            <Text style={styles.label}>Ceremony script</Text>
+            <Ornament scale={scale} />
+            <Names ceremony={ceremony} size={40 * scale} />
+            <Ornament scale={scale} />
+            <Text
+              style={{ fontSize: 13 * scale, fontWeight: 400, lineHeight: 1.6 }}
+            >
+              {when.filter(Boolean).join("  ·  ") || "[Date]"}
+            </Text>
+            <Text
+              style={{
+                color: MUTED,
+                fontSize: 13 * scale,
+                fontStyle: "italic",
+                fontWeight: 300,
+                lineHeight: 1.6,
+              }}
+            >
+              {orBlank(ceremony.venue, "Venue")}
+            </Text>
+            <View style={[styles.centered, { marginTop: 48 * scale }]}>
+              {facts.map((fact) => (
+                <Text key={fact} style={[styles.label, { lineHeight: 2.2 }]}>
+                  {fact}
+                </Text>
+              ))}
+            </View>
           </View>
-        </View>
-      </Page>
+        </Page>
+      )}
 
       {/* The script */}
       <Page
         size={paper.size}
         style={[styles.page, pageStyle(paper), { fontSize: size }]}
       >
+        {compact ? (
+          <View
+            style={{
+              borderBottomColor: RULE,
+              borderBottomWidth: 0.5,
+              marginBottom: size * 1.1,
+              paddingBottom: 8,
+            }}
+          >
+            <Text style={[styles.label, { color: ACCENT }]}>
+              Ceremony script
+            </Text>
+            <Text
+              style={{
+                fontSize: size * 1.6,
+                fontWeight: 300,
+                lineHeight: 1.2,
+                marginTop: 3,
+              }}
+            >
+              {names}
+            </Text>
+            <Text
+              style={{
+                color: MUTED,
+                fontFamily: SANS,
+                fontSize: labelSize(size),
+                lineHeight: 1.5,
+              }}
+            >
+              {[place, ...facts.map((fact) => fact.replace("  ", " "))].join(
+                "  ·  "
+              )}
+            </Text>
+          </View>
+        ) : null}
         {sections.map((section, index) => (
           <ScriptSection
             ceremony={ceremony}
+            compact={compact}
             key={section.id}
             number={index + 1}
             offset={offsets.get(section.id)}
@@ -447,7 +555,14 @@ const ScriptPdf = ({
         ))}
         {ceremony.notes.trim() ? (
           <View style={{ marginTop: size }}>
-            <Text style={[styles.label, { marginBottom: 8 }]}>Notes</Text>
+            <Text
+              style={[
+                styles.label,
+                { fontSize: labelSize(size), marginBottom: 8 },
+              ]}
+            >
+              Notes
+            </Text>
             {paragraphs(ceremony.notes).map((block, index) => (
               <Text
                 // oxlint-disable-next-line no-array-index-key
