@@ -69,6 +69,7 @@ describe(normalizePrintSettings, () => {
     expect(normalizePrintSettings(null)).toStrictEqual({
       fontSize: "large",
       layout: "script",
+      paperSize: "letter",
       showCues: true,
       showTimings: false,
     });

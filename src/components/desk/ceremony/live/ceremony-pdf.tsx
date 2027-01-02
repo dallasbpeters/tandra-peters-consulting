@@ -1,5 +1,5 @@
 /**
- * The ceremony as a real PDF (US Letter), built in the browser with
+ * The ceremony as a real PDF (US Letter or a 6 × 9 card), built in the browser with
  * react-pdf. Same words, order and settings as the page: officiant script
  * or guest program, text size, cues and timings.
  *
@@ -31,6 +31,7 @@ import {
 import type {
   Ceremony,
   CeremonyFontSize,
+  CeremonyPaperSize,
   CeremonySection,
 } from "../../../../lib/ceremony";
 import {
@@ -86,9 +87,42 @@ const MUTED = "#6b6f68";
 const FAINT = "#a3a69e";
 const RULE = "#d8d6cc";
 const ACCENT = "#2f5d4a";
-const MARGIN_X = 72;
-const MARGIN_TOP = 64;
-const MARGIN_BOTTOM = 80;
+const POINTS_PER_INCH = 72;
+
+/** Page size and margins in points; `scale` shrinks cover and program type. */
+interface PaperSpec {
+  footerBottom: number;
+  marginBottom: number;
+  marginTop: number;
+  marginX: number;
+  scale: number;
+  size: "LETTER" | [number, number];
+}
+
+const PAPER: Record<CeremonyPaperSize, PaperSpec> = {
+  "card-6x9": {
+    footerBottom: 22,
+    marginBottom: 52,
+    marginTop: 40,
+    marginX: 40,
+    scale: 0.75,
+    size: [6 * POINTS_PER_INCH, 9 * POINTS_PER_INCH],
+  },
+  letter: {
+    footerBottom: 36,
+    marginBottom: 80,
+    marginTop: 64,
+    marginX: 72,
+    scale: 1,
+    size: "LETTER",
+  },
+};
+
+const pageStyle = (paper: PaperSpec) => ({
+  paddingBottom: paper.marginBottom,
+  paddingHorizontal: paper.marginX,
+  paddingTop: paper.marginTop,
+});
 
 const styles = StyleSheet.create({
   body: {
@@ -111,17 +145,14 @@ const styles = StyleSheet.create({
   footer: {
     borderTopColor: RULE,
     borderTopWidth: 0.5,
-    bottom: 36,
     color: FAINT,
     flexDirection: "row",
     fontFamily: SANS,
     fontSize: 8,
     justifyContent: "space-between",
-    left: MARGIN_X,
     letterSpacing: 0.6,
     paddingTop: 8,
     position: "absolute",
-    right: MARGIN_X,
   },
   label: {
     color: MUTED,
@@ -148,9 +179,6 @@ const styles = StyleSheet.create({
   page: {
     color: INK,
     fontFamily: SERIF,
-    paddingBottom: MARGIN_BOTTOM,
-    paddingHorizontal: MARGIN_X,
-    paddingTop: MARGIN_TOP,
   },
   sectionHead: {
     alignItems: "baseline",
@@ -219,16 +247,22 @@ const paragraphs = (text: string): string[] =>
 const orBlank = (value: string, label: string): string =>
   value.trim() || `[${label}]`;
 
-const Ornament = () => (
-  <View style={styles.ornament}>
+const Ornament = ({ scale = 1 }: { scale?: number }) => (
+  <View style={[styles.ornament, { marginVertical: 22 * scale }]}>
     <View style={styles.ornamentLine} />
     <View style={styles.ornamentDot} />
     <View style={styles.ornamentLine} />
   </View>
 );
 
-const Footer = ({ label }: { label: string }) => (
-  <View fixed style={styles.footer}>
+const Footer = ({ label, paper }: { label: string; paper: PaperSpec }) => (
+  <View
+    fixed
+    style={[
+      styles.footer,
+      { bottom: paper.footerBottom, left: paper.marginX, right: paper.marginX },
+    ]}
+  >
     <Text>{label.toUpperCase()}</Text>
     <Text
       render={({ pageNumber, totalPages }) => `${pageNumber} / ${totalPages}`}
@@ -337,8 +371,15 @@ const ScriptSection = ({
   );
 };
 
-const ScriptPdf = ({ ceremony }: { ceremony: Ceremony }) => {
+const ScriptPdf = ({
+  ceremony,
+  paper,
+}: {
+  ceremony: Ceremony;
+  paper: PaperSpec;
+}) => {
   const size = BODY_PT[ceremony.printSettings.fontSize];
+  const { scale } = paper;
   const sections = ceremony.sections.filter((section) => section.enabled);
   const offsets = startOffsets(ceremony.sections);
   const names = coupleNames(ceremony) || ceremony.title;
@@ -355,21 +396,23 @@ const ScriptPdf = ({ ceremony }: { ceremony: Ceremony }) => {
   return (
     <>
       {/* Cover */}
-      <Page size="LETTER" style={styles.page}>
+      <Page size={paper.size} style={[styles.page, pageStyle(paper)]}>
         <View
           style={[styles.centered, { flexGrow: 1, justifyContent: "center" }]}
         >
           <Text style={styles.label}>Ceremony script</Text>
-          <Ornament />
-          <Names ceremony={ceremony} size={40} />
-          <Ornament />
-          <Text style={{ fontSize: 13, fontWeight: 400, lineHeight: 1.6 }}>
+          <Ornament scale={scale} />
+          <Names ceremony={ceremony} size={40 * scale} />
+          <Ornament scale={scale} />
+          <Text
+            style={{ fontSize: 13 * scale, fontWeight: 400, lineHeight: 1.6 }}
+          >
             {when.filter(Boolean).join("  ·  ") || "[Date]"}
           </Text>
           <Text
             style={{
               color: MUTED,
-              fontSize: 13,
+              fontSize: 13 * scale,
               fontStyle: "italic",
               fontWeight: 300,
               lineHeight: 1.6,
@@ -377,7 +420,7 @@ const ScriptPdf = ({ ceremony }: { ceremony: Ceremony }) => {
           >
             {orBlank(ceremony.venue, "Venue")}
           </Text>
-          <View style={[styles.centered, { marginTop: 48 }]}>
+          <View style={[styles.centered, { marginTop: 48 * scale }]}>
             {facts.map((fact) => (
               <Text key={fact} style={[styles.label, { lineHeight: 2.2 }]}>
                 {fact}
@@ -388,7 +431,10 @@ const ScriptPdf = ({ ceremony }: { ceremony: Ceremony }) => {
       </Page>
 
       {/* The script */}
-      <Page size="LETTER" style={[styles.page, { fontSize: size }]}>
+      <Page
+        size={paper.size}
+        style={[styles.page, pageStyle(paper), { fontSize: size }]}
+      >
         {sections.map((section, index) => (
           <ScriptSection
             ceremony={ceremony}
@@ -413,7 +459,7 @@ const ScriptPdf = ({ ceremony }: { ceremony: Ceremony }) => {
             ))}
           </View>
         ) : null}
-        <Footer label={names} />
+        <Footer label={names} paper={paper} />
       </Page>
     </>
   );
@@ -427,31 +473,44 @@ const showsSpeaker = (speaker: string): boolean => {
   return name !== "" && name !== "officiant" && name !== "{{officiant}}";
 };
 
-const ProgramPdf = ({ ceremony }: { ceremony: Ceremony }) => {
+const ProgramPdf = ({
+  ceremony,
+  paper,
+}: {
+  ceremony: Ceremony;
+  paper: PaperSpec;
+}) => {
+  const { scale } = paper;
   const sections = ceremony.sections.filter(
     (section) => section.enabled && !PROGRAM_HIDDEN_TYPES.has(section.type)
   );
   const date = formatCeremonyDate(ceremony.ceremonyDate);
   const when = [date, ceremony.ceremonyTime].map((item) => item.trim());
   // Fewer lines get more room, so short programs still fill the page.
-  const rowGap = sections.length > 12 ? 7 : 11;
+  const rowGap = (sections.length > 12 ? 7 : 11) * scale;
 
   return (
-    <Page size="LETTER" style={styles.page}>
+    <Page size={paper.size} style={[styles.page, pageStyle(paper)]}>
       <View
         style={[styles.centered, { flexGrow: 1, justifyContent: "center" }]}
       >
         <Text style={styles.label}>Please join us for the marriage of</Text>
-        <View style={{ marginTop: 22 }}>
-          <Names ceremony={ceremony} size={36} />
+        <View style={{ marginTop: 22 * scale }}>
+          <Names ceremony={ceremony} size={36 * scale} />
         </View>
-        <Text style={{ fontSize: 12, lineHeight: 1.6, marginTop: 18 }}>
+        <Text
+          style={{
+            fontSize: 12 * scale,
+            lineHeight: 1.6,
+            marginTop: 18 * scale,
+          }}
+        >
           {when.filter(Boolean).join("  ·  ") || "[Date]"}
         </Text>
         <Text
           style={{
             color: MUTED,
-            fontSize: 12,
+            fontSize: 12 * scale,
             fontStyle: "italic",
             fontWeight: 300,
             lineHeight: 1.6,
@@ -460,8 +519,8 @@ const ProgramPdf = ({ ceremony }: { ceremony: Ceremony }) => {
           {orBlank(ceremony.venue, "Venue")}
         </Text>
 
-        <Ornament />
-        <Text style={[styles.label, { marginBottom: 14 }]}>
+        <Ornament scale={scale} />
+        <Text style={[styles.label, { marginBottom: 14 * scale }]}>
           Order of ceremony
         </Text>
         {sections.map((section) => (
@@ -470,14 +529,20 @@ const ProgramPdf = ({ ceremony }: { ceremony: Ceremony }) => {
             style={[styles.centered, { marginBottom: rowGap }]}
             wrap={false}
           >
-            <Text style={{ fontSize: 13, fontWeight: 400, lineHeight: 1.35 }}>
+            <Text
+              style={{
+                fontSize: 13 * scale,
+                fontWeight: 400,
+                lineHeight: 1.35,
+              }}
+            >
               {fill(section.title, ceremony)}
             </Text>
             {showsSpeaker(section.speaker) ? (
               <Text
                 style={{
                   color: MUTED,
-                  fontSize: 10,
+                  fontSize: 10 * scale,
                   fontStyle: "italic",
                   fontWeight: 300,
                 }}
@@ -487,11 +552,11 @@ const ProgramPdf = ({ ceremony }: { ceremony: Ceremony }) => {
             ) : null}
           </View>
         ))}
-        <Ornament />
+        <Ornament scale={scale} />
         <Text style={styles.label}>Officiated by</Text>
         <Text
           style={{
-            fontSize: 13,
+            fontSize: 13 * scale,
             fontStyle: "italic",
             fontWeight: 300,
             marginTop: 4,
@@ -507,15 +572,16 @@ const ProgramPdf = ({ ceremony }: { ceremony: Ceremony }) => {
 export const CeremonyPdf = ({ ceremony }: { ceremony: Ceremony }) => {
   const names = coupleNames(ceremony) || ceremony.title;
   const isProgram = ceremony.printSettings.layout === "program";
+  const paper = PAPER[ceremony.printSettings.paperSize] ?? PAPER.letter;
   return (
     <Document
       author="Tandra Peters"
       title={`${names} · ${isProgram ? "Guest program" : "Ceremony script"}`}
     >
       {isProgram ? (
-        <ProgramPdf ceremony={ceremony} />
+        <ProgramPdf ceremony={ceremony} paper={paper} />
       ) : (
-        <ScriptPdf ceremony={ceremony} />
+        <ScriptPdf ceremony={ceremony} paper={paper} />
       )}
     </Document>
   );
@@ -532,7 +598,8 @@ export const pdfFileName = (ceremony: Ceremony): string => {
     ceremony.printSettings.layout === "program"
       ? "guest-program"
       : "ceremony-script";
-  return `${names || "ceremony"}-${kind}.pdf`;
+  const card = ceremony.printSettings.paperSize === "card-6x9" ? "-6x9" : "";
+  return `${names || "ceremony"}-${kind}${card}.pdf`;
 };
 
 export const renderCeremonyPdf = async (ceremony: Ceremony): Promise<Blob> =>

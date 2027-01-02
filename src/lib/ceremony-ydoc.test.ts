@@ -30,6 +30,7 @@ const ceremony = (): Ceremony => ({
   printSettings: {
     fontSize: "large",
     layout: "script",
+    paperSize: "letter",
     showCues: true,
     showTimings: false,
   },

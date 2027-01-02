@@ -7,7 +7,7 @@
  *   meta      Y.Map    { seeded: true, schema }
  *   details   Y.Map    title, partner names, date, time, venue, officiant,
  *                      style, targetMinutes, status, notes (plain values)
- *   print     Y.Map    fontSize, layout, showCues, showTimings
+ *   print     Y.Map    fontSize, layout, paperSize, showCues, showTimings
  *   order     Y.Array  section ids, top to bottom
  *   sections  Y.Map    id → Y.Map { type, enabled, minutes, speaker,
  *                      color, cueColor, title, body, cue }. title, body
@@ -350,6 +350,7 @@ export const readPrintSettings = (doc: Y.Doc): CeremonyPrintSettings => {
   const { print } = docParts(doc);
   const fontSize = print.get("fontSize");
   const layout = print.get("layout");
+  const paperSize = print.get("paperSize");
   return {
     fontSize:
       fontSize === "regular" || fontSize === "large" || fontSize === "xlarge"
@@ -359,6 +360,10 @@ export const readPrintSettings = (doc: Y.Doc): CeremonyPrintSettings => {
       layout === "script" || layout === "program"
         ? layout
         : DEFAULT_PRINT_SETTINGS.layout,
+    paperSize:
+      paperSize === "letter" || paperSize === "card-6x9"
+        ? paperSize
+        : DEFAULT_PRINT_SETTINGS.paperSize,
     showCues: booleanOr(print.get("showCues"), DEFAULT_PRINT_SETTINGS.showCues),
     showTimings: booleanOr(
       print.get("showTimings"),
@@ -439,6 +444,7 @@ export const seedCeremonyUpdate = (ceremony: Ceremony): Uint8Array => {
     const print = { ...DEFAULT_PRINT_SETTINGS, ...ceremony.printSettings };
     parts.print.set("fontSize", print.fontSize);
     parts.print.set("layout", print.layout);
+    parts.print.set("paperSize", print.paperSize);
     parts.print.set("showCues", print.showCues);
     parts.print.set("showTimings", print.showTimings);
     for (const section of ceremony.sections) {

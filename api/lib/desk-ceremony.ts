@@ -41,6 +41,7 @@ const TRADITION_OPTIONS = new Set([
 ]);
 const LAYOUT_OPTIONS = new Set(["script", "program"]);
 const FONT_SIZE_OPTIONS = new Set(["regular", "large", "xlarge"]);
+const PAPER_SIZE_OPTIONS = new Set(["letter", "card-6x9"]);
 
 export interface CeremonySection {
   body: string;
@@ -58,6 +59,7 @@ export interface CeremonySection {
 export interface CeremonyPrintSettings {
   fontSize: string;
   layout: string;
+  paperSize: string;
   showCues: boolean;
   showTimings: boolean;
 }
@@ -240,6 +242,7 @@ export const normalizePrintSettings = (raw: unknown): CeremonyPrintSettings => {
   return {
     fontSize: pick(entry.fontSize, FONT_SIZE_OPTIONS, "large"),
     layout: pick(entry.layout, LAYOUT_OPTIONS, "script"),
+    paperSize: pick(entry.paperSize, PAPER_SIZE_OPTIONS, "letter"),
     showCues: entry.showCues !== false,
     showTimings: entry.showTimings === true,
   };
